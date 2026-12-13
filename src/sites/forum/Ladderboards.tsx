@@ -9,6 +9,7 @@ import { netWorth } from '../../engine/progression';
 import { fmtDate } from '../../engine/calendar';
 import { seededThreads, BACKROOM_THREADS, type SeedThread } from './content';
 import { sfx } from '../../os/sound';
+import { Logos } from '../logos';
 
 const C = { bg: '#f3f1ec', card: '#ffffff', ink: '#1f2430', muted: '#6b7280', line: '#e3dfd6', head: '#1d2a44', accent: '#f08c2e' };
 
@@ -81,7 +82,7 @@ export function LadderboardsSite(p: SiteProps) {
     <div className="min-h-full" style={{ background: C.bg, color: C.ink }}>
       <header style={{ background: C.head }} className="text-white">
         <div className="mx-auto flex max-w-[980px] items-center gap-3 px-5 py-3">
-          <A to="/" go={p.go} className="flex items-center gap-2"><Logo /><span className="text-[19px] font-bold tracking-tight">ladderboards</span></A>
+          <A to="/" go={p.go} className="flex items-center"><Logos.ladderboards /></A>
           <nav className="ml-6 flex gap-4 text-[13px] opacity-90">
             <A to="/" go={p.go}>Forums</A>
             <A to="/leaderboard" go={p.go}>Leaderboard</A>

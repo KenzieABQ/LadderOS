@@ -158,7 +158,7 @@ export function composeMail(s: GameState, to: string, subject: string, body: str
 export function deliverReply(s: GameState, p: Record<string, string | number>) {
   const subject = 'RE: ' + String(p.subject);
   if (p.kind === 'bounce') {
-    sendMail(s, { from: 'mailer-daemon@ladderos.org', fromName: 'Mail Delivery System', subject: 'Undeliverable: ' + String(p.subject), body: `Your message to ${p.to} could not be delivered.\n\nThe address was not found. Check the spelling and try again.`, category: 'system', folder: 'inbox' });
+    sendMail(s, { from: 'mailer-daemon@windoesmail.com', fromName: 'Mail Delivery System', subject: 'Undeliverable: ' + String(p.subject), body: `Your message to ${p.to} could not be delivered.\n\nThe address was not found. Check the spelling and try again.`, category: 'system', folder: 'inbox' });
     return;
   }
   if (p.kind === 'support') {

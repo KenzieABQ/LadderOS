@@ -21,8 +21,8 @@ export function MonitorApp() {
   const capacity = 1 + g.computer.cpu * 0.6;
   const memCap = [4, 8, 16, 32, 64][g.computer.ram] * 1024;
   const procs: Proc[] = [
-    { pid: 1, name: 'ladder-init', cpu: 0.1, mem: 12 },
-    { pid: 214, name: 'ladder-shell', cpu: 2.2, mem: 380 },
+    { pid: 1, name: 'w12-session', cpu: 0.1, mem: 12 },
+    { pid: 214, name: 'w12-shell', cpu: 2.2, mem: 380 },
     { pid: 377, name: 'mail-sync', cpu: 0.4, mem: 64 },
     { pid: 455, name: 'sound-server', cpu: 0.3, mem: 28 },
     ...wins.map((w, i) => ({ pid: 1000 + i * 7, name: appRegistry[w.app]?.name ?? w.app, cpu: w.app === 'browser' ? 6 : w.app === 'music' ? 2.5 : 1.2, mem: w.app === 'browser' ? 900 : 220, app: w.id })),

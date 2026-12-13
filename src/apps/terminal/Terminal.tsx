@@ -66,8 +66,8 @@ function resolve(g: GameState, cwd: string, arg: string): string | null {
 
 const PROCS = (g: GameState) => {
   const base = [
-    { pid: 1, name: 'ladder-init', cpu: 0.1, mem: 12 },
-    { pid: 214, name: 'ladder-shell', cpu: 1.2, mem: 180 },
+    { pid: 1, name: 'w12-session', cpu: 0.1, mem: 12 },
+    { pid: 214, name: 'w12-shell', cpu: 1.2, mem: 180 },
     { pid: 377, name: 'mail-sync', cpu: 0.4, mem: 64 },
     { pid: 402, name: 'browser', cpu: 3.1, mem: 420 },
     { pid: 455, name: 'sound-server', cpu: 0.3, mem: 28 },
@@ -84,7 +84,7 @@ export function TerminalApp({ win }: { win: Win }) {
   const game = useGame((s) => s.game)!;
   const open = useOS((s) => s.open);
   const close = useOS((s) => s.close);
-  const [lines, setLines] = useState<Line[]>(() => [{ id: -1, node: <span className="text-[#9aa3b5]">Welcome to Ladder OS terminal. Type <span className="text-white">help</span> to see commands.</span> }]);
+  const [lines, setLines] = useState<Line[]>(() => [{ id: -1, node: <span className="text-[#9aa3b5]">Windoes 12 Terminal. Type <span className="text-white">help</span> to see commands.</span> }]);
   const [input, setInput] = useState('');
   const [cwd, setCwd] = useState('home');
   const [hist, setHist] = useState<string[]>([]);
@@ -95,7 +95,7 @@ export function TerminalApp({ win }: { win: Win }) {
   const endRef = useRef<HTMLDivElement>(null);
   const inRef = useRef<HTMLInputElement>(null);
   const user = game.character.name.split(' ')[0].toLowerCase().replace(/[^a-z]/g, '') || 'user';
-  const prompt = <><span className="text-[#5af78e]">{user}@ladder</span>:<span className="text-[#57c7ff]">{pathOf(game, cwd).replace('Home', '~')}</span>$ </>;
+  const prompt = <><span className="text-[#5af78e]">{user}@windoes</span>:<span className="text-[#57c7ff]">{pathOf(game, cwd).replace('Home', '~')}</span>$ </>;
 
   const print = (...nodes: ReactNode[]) => setLines((l) => [...l, ...nodes.map((node) => ({ id: idRef.current++, node }))].slice(-400));
 
@@ -189,32 +189,31 @@ export function TerminalApp({ win }: { win: Win }) {
         break;
       case 'neofetch': {
         const j = g.job ? JOB_BY_ID[g.job.titleId] : null;
-        const tiers = ['Celeron-ish 2c', 'Ryzen-ish 4c', 'Ryzen-ish 8c', 'Threadripper-ish 16c', 'Server-grade 32c', 'Quantum? 64c'];
+        const tiers = ['Corelite 2-core', 'Vantis 4-core', 'Vantis 8-core', 'Vantis Titan 16-core', 'Halden Server 32-core', 'Quantum? 64-core'];
         const ram = ['4 GiB', '8 GiB', '16 GiB', '32 GiB', '64 GiB', '128 GiB'];
         print(
           <div className="flex gap-6">
-            <pre className="text-[#a78bfa] leading-tight">{`   ╔══╗      ╔══╗
-   ║  ╠══════╣  ║
-   ║  ╠══════╣  ║
-   ║  ╠══════╣  ║
-   ║  ╠══════╣  ║
-   ║  ╠══════╣  ║
-   ╚══╝      ╚══╝`}</pre>
+            <pre className="text-[#4aa8ff] leading-tight">{`        ▄▄▄
+    ▄▄▄ ███
+▄▄▄ ███ ███
+███ ███ ███
+███ ███ ███
+ Windoes 12`}</pre>
             <div className="leading-snug">
-              <div><span className="font-bold text-[#a78bfa]">{user}</span>@<span className="font-bold text-[#a78bfa]">ladder</span></div>
+              <div><span className="font-bold text-[#4aa8ff]">{user}</span>@<span className="font-bold text-[#4aa8ff]">windoes</span></div>
               <div>-----------------</div>
               {[
-                ['OS', 'Ladder OS 4.2 "Rung"'],
-                ['Kernel', '6.9.1-ladder'],
+                ['OS', 'Windoes 12 Home (build 12.4)'],
+                ['Kernel', 'wk 12.4.2210'],
                 ['Uptime', `${g.time.day - 1} days`],
-                ['Shell', 'lsh 2.1'],
-                ['DE', 'Ladder Shell (Wayland)'],
+                ['Shell', 'wsh 2.1'],
+                ['Desktop', 'Windoes Explorer'],
                 ['CPU', tiers[g.computer.cpu] ?? tiers[0]],
                 ['Memory', ram[g.computer.ram] ?? ram[0]],
                 ['Health', `${100 - g.computer.malware}% clean, ${g.computer.junk} MB junk`],
                 ['Career', j ? `${j.title} (stage ${j.stage})` : 'Looking for work'],
                 ['Net worth', money(netWorth(g))],
-              ].map(([k, v]) => <div key={k}><span className="font-bold text-[#a78bfa]">{k}</span>: {v}</div>)}
+              ].map(([k, v]) => <div key={k}><span className="font-bold text-[#4aa8ff]">{k}</span>: {v}</div>)}
               <div className="mt-1 flex">{['#000', '#ff5c57', '#5af78e', '#f3f99d', '#57c7ff', '#ff6ac1', '#9aedfe', '#f1f1f0'].map((c) => <span key={c} className="inline-block h-3 w-5" style={{ background: c }} />)}</div>
             </div>
           </div>,
@@ -409,7 +408,7 @@ export function TerminalApp({ win }: { win: Win }) {
             else if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); setLines([]); }
             else if (e.key === 'c' && e.ctrlKey) { e.preventDefault(); print(<span>{prompt}{input}^C</span>); setInput(''); setSshStage(null); }
           }}
-          className="min-w-0 flex-1 bg-transparent text-[#e6e6e6] caret-[#a78bfa] outline-none"
+          className="min-w-0 flex-1 bg-transparent text-[#e6e6e6] caret-[#4aa8ff] outline-none"
         />
       </div>
       <div ref={endRef} />

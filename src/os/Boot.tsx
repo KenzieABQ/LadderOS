@@ -4,64 +4,36 @@ import { storage, type SaveMeta } from '../store/storage';
 import { useGame } from '../store/game';
 import { Wallpaper } from '../ui/Wallpaper';
 import { Avatar } from '../ui/common';
+import { Glossy } from '../ui/icons';
 import { EDUCATION, STRENGTHS, DIFFICULTY, SCENARIOS } from '../config/economy';
 import type { Difficulty, Education, ScenarioId, Strength } from '../engine/types';
 import { sfx } from './sound';
 import { shortMoney, fmtDate } from '../engine/calendar';
 
-const BOOT_LINES = [
-  '[    0.000000] Ladder kernel 6.9.1-ladder (builder@ladderos) #1 SMP PREEMPT',
-  '[    0.004112] Command line: BOOT_IMAGE=/vmlinuz root=/dev/ladder0 quiet splash',
-  '[    0.091283] Memory: 16384K/16777216K available',
-  '[    0.212004] ACPI: Power Button [PWRF]',
-  '[    0.390117] ladder-net: link up, 1000 Mbps',
-  '[    0.501228] Mounting /home ...',
-  '[  OK  ] Started Ladder Display Manager.',
-  '[  OK  ] Reached target Graphical Interface.',
-];
-
 export function BootScreen({ onDone }: { onDone: () => void }) {
-  const [lines, setLines] = useState(0);
-  const [logo, setLogo] = useState(false);
+  const [stage, setStage] = useState(0);
   useEffect(() => {
-    const id = setInterval(() => setLines((n) => n + 1), 140);
-    const t1 = setTimeout(() => { setLogo(true); clearInterval(id); }, BOOT_LINES.length * 140 + 200);
-    const t2 = setTimeout(onDone, BOOT_LINES.length * 140 + 2300);
-    return () => { clearInterval(id); clearTimeout(t1); clearTimeout(t2); };
+    const t1 = setTimeout(() => setStage(1), 350);
+    const t2 = setTimeout(onDone, 2600);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
   }, [onDone]);
   return (
-    <div className="fixed inset-0 bg-black font-mono text-[12px] text-[#b8c0cc]" onClick={onDone}>
-      {!logo ? (
-        <div className="p-6">
-          {BOOT_LINES.slice(0, lines).map((l, i) => (
-            <div key={i}>{l.startsWith('[  OK') ? <><span className="text-[#3ddc84]">[  OK  ]</span>{l.slice(8)}</> : l}</div>
-          ))}
-        </div>
-      ) : (
-        <div className="anim-fade flex h-full flex-col items-center justify-center gap-8">
-          <LadderLogo size={84} />
-          <div className="font-sans text-[22px] font-semibold tracking-wide text-white">Ladder OS</div>
-          <div className="h-6 w-6 rounded-full border-2 border-white/20 border-t-white" style={{ animation: 'spin 0.9s linear infinite' }} />
+    <div className="fixed inset-0 bg-black text-white" onClick={onDone}>
+      {stage > 0 && (
+        <div className="anim-fade flex h-full flex-col items-center justify-center">
+          <OSLogo size={96} />
+          <div className="mt-5 text-[20px] tracking-wide">Windoes<span className="ml-2 font-bold">12</span></div>
+          <div className="boot-dots mt-16" aria-label="Starting">{[0, 1, 2, 3, 4].map((i) => <i key={i} />)}</div>
         </div>
       )}
-      <div className="absolute bottom-4 right-6 font-sans text-[11px] text-white/30">click to skip</div>
+      <div className="absolute bottom-4 right-6 text-[11px] text-white/30">click to skip</div>
     </div>
   );
 }
 
-export function LadderLogo({ size = 64 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64">
-      <defs>
-        <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#8b6cff" />
-          <stop offset="1" stopColor="#22c3a6" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="16" fill="url(#lg)" />
-      <path d="M22 12v40M42 12v40M22 21h20M22 31h20M22 41h20" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
-    </svg>
-  );
+/** The Windoes 12 mark: an original "W" of rising steps. */
+export function OSLogo({ size = 64 }: { size?: number }) {
+  return <Glossy name="start" size={size} />;
 }
 
 function useNow() {
@@ -91,8 +63,8 @@ export function LoginScreen({ onLoaded, onNew }: { onLoaded: () => void; onNew: 
   };
 
   return (
-    <div className="fixed inset-0 overflow-hidden" data-theme="graphite" data-accent="violet">
-      <Wallpaper id="dunes" className="scale-105 blur-md" />
+    <div className="fixed inset-0 overflow-hidden" data-theme="graphite" data-accent="blue">
+      <Wallpaper id="glasswave" className="scale-105 blur-md" />
       <div className="absolute inset-0 bg-black/35" />
       <div className="relative flex h-full flex-col items-center pt-[9vh] text-white">
         <div className="text-[84px] font-light leading-none tnum">{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}</div>
@@ -101,7 +73,7 @@ export function LoginScreen({ onLoaded, onNew }: { onLoaded: () => void; onNew: 
         <div className="mt-4 flex max-w-[980px] flex-wrap justify-center gap-4 px-6">
           {saves?.map((m) => (
             <div key={m.slot} className="group relative">
-              <button onClick={() => doLoad(m.slot)} className="glass flex w-[200px] flex-col items-center gap-3 rounded-3xl border border-white/15 bg-white/10 p-5 transition hover:-translate-y-1 hover:bg-white/15">
+              <button onClick={() => doLoad(m.slot)} className="glass flex w-[200px] flex-col items-center gap-3 rounded-lg border border-white/15 bg-white/10 p-5 transition hover:-translate-y-1 hover:bg-white/15">
                 <Avatar name={m.name} size={72} />
                 <div className="text-center">
                   <div className="text-[15px] font-semibold">{m.name}</div>
@@ -116,7 +88,7 @@ export function LoginScreen({ onLoaded, onNew }: { onLoaded: () => void; onNew: 
               </button>
               <button title="Delete save" onClick={() => setConfirmDel(m.slot)} className="absolute right-2 top-2 rounded-full p-1.5 text-white/60 opacity-0 transition hover:bg-black/30 hover:text-white group-hover:opacity-100"><Trash2 size={14} /></button>
               {confirmDel === m.slot && (
-                <div className="anim-pop absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-3xl bg-black/80 p-4 text-center">
+                <div className="anim-pop absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-lg bg-black/80 p-4 text-center">
                   <div className="text-[13px]">Delete {m.name} forever?</div>
                   <div className="flex gap-2">
                     <button className="btn btn-sm" onClick={() => setConfirmDel(null)}>Cancel</button>
@@ -126,13 +98,13 @@ export function LoginScreen({ onLoaded, onNew }: { onLoaded: () => void; onNew: 
               )}
             </div>
           ))}
-          <button onClick={() => { sfx('click'); onNew(); }} className="glass flex w-[200px] flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-white/30 bg-white/5 p-5 transition hover:-translate-y-1 hover:bg-white/10">
+          <button onClick={() => { sfx('click'); onNew(); }} className="glass flex w-[200px] flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-white/30 bg-white/5 p-5 transition hover:-translate-y-1 hover:bg-white/10">
             <div className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-white/15"><Plus size={32} /></div>
             <div className="text-[15px] font-semibold">New life</div>
             <div className="text-[12px] opacity-70">Start from $150</div>
           </button>
         </div>
-        <button onClick={() => fileRef.current?.click()} className="mt-8 flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-[13px] hover:bg-white/15"><Upload size={14} /> Import a save file</button>
+        <button onClick={() => fileRef.current?.click()} className="mt-8 flex items-center gap-2 rounded-[4px] border border-white/20 bg-white/10 px-4 py-2 text-[13px] hover:bg-white/15"><Upload size={14} /> Import a save file</button>
         <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={async (e) => {
           const f = e.target.files?.[0];
           if (!f) return;
@@ -146,7 +118,7 @@ export function LoginScreen({ onLoaded, onNew }: { onLoaded: () => void; onNew: 
           e.target.value = '';
         }} />
         {err && <div className="mt-3 rounded-lg bg-[#e5484d]/80 px-3 py-1.5 text-[12px]">{err}</div>}
-        <div className="absolute bottom-5 flex items-center gap-2 text-[12px] opacity-60"><LadderLogo size={18} /> Ladderbound · Ladder OS · all companies and people are fictional</div>
+        <div className="absolute bottom-5 flex items-center gap-2 text-[12px] opacity-60"><OSLogo size={18} /> Windoes 12 · Ladderbound · all companies and people are fictional</div>
       </div>
     </div>
   );
@@ -186,13 +158,13 @@ export function SetupWizard({ onDone, onBack }: { onDone: () => void; onBack: ()
   );
 
   return (
-    <div className="fixed inset-0" data-theme="graphite" data-accent="violet">
-      <Wallpaper id="dunes" className="blur-lg" />
+    <div className="fixed inset-0" data-theme="daylight" data-accent="blue">
+      <Wallpaper id="glasswave" className="blur-lg" />
       <div className="absolute inset-0 bg-black/40" />
       <div className="relative flex h-full items-center justify-center p-4">
-        <div className="anim-win flex h-[min(620px,92vh)] w-[min(860px,96vw)] overflow-hidden rounded-2xl border border-line bg-base text-fg shadow-2xl">
+        <div className="anim-win flex h-[min(620px,92vh)] w-[min(860px,96vw)] overflow-hidden rounded-[8px] border border-line bg-base text-fg shadow-2xl">
           <div className="hidden w-[220px] shrink-0 flex-col border-r border-line bg-surface p-5 sm:flex">
-            <div className="flex items-center gap-2"><LadderLogo size={28} /><div className="text-[14px] font-semibold">Ladder OS setup</div></div>
+            <div className="flex items-center gap-2"><OSLogo size={28} /><div className="text-[14px] font-semibold">Windoes 12 setup</div></div>
             <div className="mt-6 space-y-1">
               {STEPS.map((s, i) => (
                 <div key={s} className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] ${i === step ? 'bg-accentsoft font-semibold text-accent' : i < step ? 'text-fg' : 'text-muted'}`}>

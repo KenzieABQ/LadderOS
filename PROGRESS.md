@@ -17,7 +17,7 @@ src/
     generators/  seeded content: companies, listings, news, mail, items, casino variants
     casino/      pure game logic with exact or simulated RTP
   store/         Zustand stores (game via immer, os windows), storage backend interface
-  os/            Ladder OS shell: boot, setup, top panel, dock, windows, activities, notifications
+  os/            Windoes 12 shell: boot, setup, taskbar + Start menu, windows, Task View, notifications
   apps/          desktop apps; each registers an AppDefinition in apps/registry.ts
   sites/         in-game websites; each registers a SiteDefinition in sites/registry.ts
   ui/            shared widgets (charts, buttons, icons)
@@ -44,7 +44,7 @@ bot/             balance bot (casual / regular / optimiser / gambler, 2,000 days
 
 ### Done
 - Phase 1: plan, scaffold, pure TS engine (src/engine) with seeded RNG, all balance numbers in src/config.
-- Phase 2: Ladder OS shell. Boot, login (save slots, import), setup wizard; top panel (Activities, app menu,
+- Phase 2: desktop shell (renamed Windoes 12 in phase 9). Boot, login (save slots, import), setup wizard; top panel (Activities, app menu,
   clock + calendar/notifications popover, speed, sleep, quick settings); dock (pinned/running, badges,
   intellihide); windows (drag, 8-edge resize, snap left/right/max with preview, minimize/maximize);
   Activities overview with live windows, 4 workspaces, app/file search; app grid; desktop icons;
@@ -131,9 +131,34 @@ bot/             balance bot (casual / regular / optimiser / gambler, 2,000 days
   Paste save text next to Export/Import. npm run build:single makes dist-single/index.html, one self-contained
   file that opens from disk or in a sandboxed viewer.
 
+- Phase 9 (look and feel, from the player's reference images): the OS is now **Windoes 12** (boot screen,
+  login, setup, welcome mail and file, terminal, process names, mail domain). Verdana as the system font with
+  OS-style controls (square-ish buttons, inputs, toolbars, status bars, scoped radii). An original glossy icon
+  set (src/ui/icons.tsx: gradients, highlights and shadows) for every app, file type and Control Panel item.
+  A Windows-style taskbar (Start button, search, Task View, pinned and running apps, tray, clock) replaces the
+  top panel and dock; Start menu with pinned apps, all apps and power. New window chrome. A new default
+  wallpaper (Glasswave) and the light theme by default for new saves. Apps work like OS tools: Control Panel
+  (home with grouped icons, breadcrumbs, search, grouped sidebar), File Manager (address bar, command bar,
+  Quick access, large icons / details views, details pane), Package Center-style Software (categories,
+  publishers, versions, detail pages), and a new Help & Tips app (18 articles, search, history, related
+  topics, actions that open apps). Websites: each of the 24 sites has its own typefaces (41 open-licence font
+  families, src/sites/siteFonts.ts; company sites get one of six pairings), an original logo and tab icon
+  (src/sites/logos.tsx; company sites get a generated mark), and real CC BY 2.0 photos from Open Images for
+  products, collectibles, cars, homes, groceries, recipes, news stories, course covers, bank and company heroes
+  (78 photos, no people, credited in Help → Photo and font credits and in CREDITS.md). Inter is gone. The
+  single-file build drops the .woff font fallbacks (8.4 MB -> 5.6 MB).
+
 ### Next
 - Finish phase 8: full link-check run to the end, sound pass, final first-session run, bot re-run, final report.
 
+### Known weak spots (phase 9)
+- Verdana is not installed in the Linux build container, so screenshots taken there show DejaVu Sans.
+- Some photos are approximate stand-ins (a coffee cup for customer service courses, a keyboard for every
+  laptop). Trading cards, vinyl records and the stethoscope have no photo and keep drawn icons.
+- News photos are picked from headline keywords; a story about something unusual gets a generic city shot.
+
 ### Known bugs
 - Late game balloons: founders reach $5–13M by day 2,000.
-- The link checker's crawl tab crashed once near page 500 (crestlinefinancial.com/apply/…); not yet reproduced.
+- The link checker's browser died twice mid-crawl (once near page 500 in phase 8, once near page 150 in phase 9);
+  the cause is not found. It now starts a new browser when that happens. The latest full run after phase 9
+  checked 511 pages on 41 sites with no broken links and no crash.

@@ -11,6 +11,7 @@ import { openListings, titleOf, company, currentStage, playerStage } from '../..
 import { fmtDate } from '../../engine/calendar';
 import { ApplyFlow, ApplicationsList, MatchBadge, Requirements, ago, payLabel } from './common';
 import { sfx } from '../../os/sound';
+import { Logos } from '../logos';
 
 const C = '#6d28d9';
 const Y = '#ffd43b';
@@ -30,9 +31,9 @@ export function QuickShiftSite(p: SiteProps) {
   else page = <NotFound go={go} home="/" brand="QuickShift" color={C} />;
   const tabs: [string, string][] = [['/', 'Gigs today'], ['/shifts', 'Part-time shifts'], ['/earnings', 'Earnings'], ['/how', 'How it works']];
   return (
-    <div className="min-h-full bg-[#f6f3ff] text-[#1d1530]" style={{ fontFamily: '"Trebuchet MS", system-ui, sans-serif' }}>
+    <div className="min-h-full bg-[#f6f3ff] text-[#1d1530]" style={{ fontFamily: 'var(--site-body)' }}>
       <header className="flex items-center gap-5 px-6 py-3" style={{ background: C }}>
-        <A to="/" go={go} className="flex items-center gap-1.5 text-[22px] font-black italic text-white"><Zap size={22} fill={Y} color={Y} /> QuickShift</A>
+        <A to="/" go={go} className="flex items-center"><Logos.quickshift /></A>
         <nav className="flex gap-1">
           {tabs.map(([to, l]) => <A key={to} to={to} go={go} className={`rounded-full px-3.5 py-1.5 text-[13px] font-bold ${path === to ? 'bg-white text-[#6d28d9]' : 'text-white/85 hover:bg-white/15'}`}>{l}</A>)}
         </nav>

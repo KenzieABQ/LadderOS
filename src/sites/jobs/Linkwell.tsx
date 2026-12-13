@@ -13,6 +13,7 @@ import { fmtDate } from '../../engine/calendar';
 import { seeded } from '../../engine/rng';
 import { ApplyFlow, ApplicationsList, MatchBadge, Requirements, jobDescription, payLabel, ago } from './common';
 import { Avatar } from '../../ui/common';
+import { Logos } from '../logos';
 
 const C = '#2643c4';
 const BG = '#eef1f7';
@@ -63,10 +64,7 @@ function Header({ p }: { p: SiteProps }) {
   const items: [string, string, typeof Home][] = [['/feed', 'Home', Home], ['/jobs', 'Jobs', Briefcase], ['/network', 'Network', Users], ['/leaderboard', 'Leaderboard', Trophy], ['/me', 'Me', UserCircle]];
   return (
     <header className="sticky top-0 z-10 flex items-center gap-6 border-b border-black/10 bg-white px-8 py-2">
-      <A to={session ? '/feed' : '/'} go={go} className="flex items-center gap-1.5 text-[20px] font-bold" style={{ color: C }}>
-        <svg width="24" height="24" viewBox="0 0 24 24"><circle cx="8" cy="12" r="5" fill="none" stroke={C} strokeWidth="2.6" /><circle cx="16" cy="12" r="5" fill="none" stroke="#18b4a6" strokeWidth="2.6" /></svg>
-        linkwell
-      </A>
+      <A to={session ? '/feed' : '/'} go={go} className="flex items-center"><Logos.linkwell /></A>
       {session && (
         <nav className="ml-auto flex gap-1">
           {items.map(([to, l, Icon]) => (

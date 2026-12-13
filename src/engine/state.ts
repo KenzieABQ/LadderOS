@@ -109,7 +109,7 @@ export function newGame(o: NewGameOptions): GameState {
     businesses: [],
     siteAccounts: {},
     browser: { history: [], bookmarks: [{ url: 'quarry.com', title: 'Quarry Search' }, { url: 'rungs.jobs', title: 'Rungs Jobs' }, { url: 'harborline.bank', title: 'Harborline Bank' }, { url: 'dailyledger.news', title: 'The Daily Ledger' }], downloads: [], savedPasswords: {} },
-    settings: { theme: 'graphite', accent: 'violet', wallpaper: 'dunes', hideGambling: false, sound: true, volume: 0.5, clock24: true, autopilotWork: false, reduceMotion: false },
+    settings: { theme: 'daylight', accent: 'blue', wallpaper: 'glasswave', hideGambling: false, sound: true, volume: 0.5, clock24: true, autopilotWork: false, reduceMotion: false },
     tutorial: { active: !o.skipTutorial, step: 0 },
     flags: {},
     taxYear: { income: 0, withheld: 0, gains: 0, filedYear: 0, owed: 0, history: [] },
@@ -179,10 +179,10 @@ export function newGame(o: NewGameOptions): GameState {
   // first mails
   const first = s.character.name.split(' ')[0];
   sendMail(s, {
-    from: 'welcome@ladderos.org',
-    fromName: 'Ladder OS',
+    from: 'welcome@windoesmail.com',
+    fromName: 'Windoes 12',
     subject: 'Welcome to your new computer',
-    body: `Hi ${first},\n\nLadder OS is ready. A few things to know:\n\n• The top panel shows the date, time and your energy. Click the clock for your calendar and notifications.\n• Click Activities (top left) to see every window and switch workspaces.\n• Your Files are organised in Documents, Resumes, Payslips and Certificates.\n• Progress saves automatically.\n\nEnjoy!\nThe Ladder OS team`,
+    body: `Hi ${first},\n\nWindoes 12 is ready. A few things to know:\n\n• The taskbar at the bottom shows your apps, energy, money and the clock. Click the clock for your calendar and notifications.\n• The Start button (bottom left) lists every app. Task View, next to the search box, shows every window and your four desktops.\n• File Manager keeps your Documents, Resumes, Payslips and Certificates.\n• Control Panel changes the theme, wallpaper, sound and saves.\n• Progress saves automatically.\n\nEnjoy!\nThe Windoes team`,
     category: 'system',
     silent: true,
   });
@@ -198,7 +198,7 @@ export function newGame(o: NewGameOptions): GameState {
     from: `${samName.split(' ')[0].toLowerCase()}@chirpmail.com`,
     fromName: samName,
     subject: 'Welcome to the flat!! + how to get a job fast',
-    body: `Hey ${first}!\n\nSo glad you took the room. Rent is $90 a week, due in 7 days, so here's the plan I wish someone gave me:\n\n1. Make a resume. Open Resume Builder from the dock. Pick keywords that match the jobs you want.\n2. Go to rungs.jobs in the Browser and apply to three entry jobs. Copperleaf Coffee is always hiring baristas.\n3. Not everyone answers. That's normal. Keep going.\n4. When you get an interview, be specific and calm.\n\nAfter that: work your shifts, take a gig on QuickShift if you're short, and try to save $1,000. That's when it starts to feel real.\n\nYou've got this!\n${samName.split(' ')[0]}`,
+    body: `Hey ${first}!\n\nSo glad you took the room. Rent is $90 a week, due in 7 days, so here's the plan I wish someone gave me:\n\n1. Make a resume. Open Resume Builder from the taskbar. Pick keywords that match the jobs you want.\n2. Go to rungs.jobs in the Browser and apply to three entry jobs. Copperleaf Coffee is always hiring baristas.\n3. Not everyone answers. That's normal. Keep going.\n4. When you get an interview, be specific and calm.\n\nAfter that: work your shifts, take a gig on QuickShift if you're short, and try to save $1,000. That's when it starts to feel real.\n\nYou've got this!\n${samName.split(' ')[0]}`,
     category: 'social',
     actions: [
       { id: 'resume', label: 'Open Resume Builder', kind: 'open_app', payload: 'resume', tone: 'primary' },

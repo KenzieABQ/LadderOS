@@ -12,6 +12,8 @@ import { seeded } from '../../engine/rng';
 import { fmtDate } from '../../engine/calendar';
 import { sfx } from '../../os/sound';
 import { StudySession, TOPICS, progressText } from './common';
+import { Logos } from '../logos';
+import { photo } from '../../assets/photos';
 
 const C = '#7c3aed';
 const LL = COURSES.filter((c) => c.platform === 'learnloft');
@@ -22,13 +24,19 @@ const price = (g: GameState, c: Course) => (g.flags.learnloftPromo ? Math.round(
 const enrolment = (g: GameState, id: string) => g.enrollments.find((e) => e.courseId === id && !e.completed);
 const finished = (g: GameState, id: string) => g.enrollments.some((e) => e.courseId === id && e.completed);
 
+/** Course thumbnails: a photo for the skill's field, tinted in one of the course's two colours. */
+export const SKILL_PIC: Record<string, string> = {
+  programming: 'c_code', systems: 'c_code', accounting: 'c_money', analysis: 'c_money', medicine: 'c_health', design: 'c_design', writing: 'c_design',
+  engineering: 'c_build', mechanics: 'c_build', sales: 'c_talk', management: 'c_talk', communication: 'c_talk', negotiation: 'c_chess', customerService: 'c_coffee', patientCare: 'c_health',
+};
 function Cover({ c, h = 110 }: { c: Course; h?: number }) {
   const r = seeded('ll-cover', c.id);
   const hues = ['#7c3aed', '#2563eb', '#db2777', '#059669', '#d97706', '#0891b2'];
   const a = r.pick(hues);
   const b = r.pick(hues.filter((x) => x !== a));
+  const pic = photo(SKILL_PIC[c.skill] ?? 'c_coffee');
   return (
-    <div className="relative overflow-hidden rounded-t-xl" style={{ height: h, background: `linear-gradient(135deg, ${a}, ${b})` }}>
+    <div className="relative overflow-hidden rounded-t-xl" style={{ height: h, background: pic ? `linear-gradient(160deg, ${a}cc, ${b}33 70%), url(${pic}) center/cover` : `linear-gradient(135deg, ${a}, ${b})` }}>
       <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/15" />
       <div className="absolute bottom-2 left-3 right-3 text-[13px] font-bold leading-tight text-white drop-shadow">{SKILLS[c.skill].name}</div>
     </div>
@@ -49,10 +57,10 @@ export function LearnloftSite(p: SiteProps) {
   else if (path === '/about') page = <About go={go} />;
   else page = <NotFound go={go} home="/" brand="Learnloft" color={C} />;
   return (
-    <div className="min-h-full bg-[#faf8ff] text-[#1e1534]" style={{ fontFamily: '"Segoe UI", system-ui, sans-serif' }}>
+    <div className="min-h-full bg-[#faf8ff] text-[#1e1534]" style={{ fontFamily: 'var(--site-body)' }}>
       <header className="border-b border-black/5 bg-white">
         <div className="mx-auto flex max-w-[1080px] items-center gap-5 px-5 py-3">
-          <A to="/" go={go} className="flex items-center gap-2 text-[21px] font-extrabold" style={{ color: C }}><GraduationCap size={24} /> learnloft</A>
+          <A to="/" go={go} className="flex items-center"><Logos.learnloft /></A>
           <form className="flex flex-1 items-center gap-2 rounded-full bg-[#f3effe] px-4" onSubmit={(e) => { e.preventDefault(); go('/courses?q=' + encodeURIComponent(q)); }}>
             <Search size={15} className="text-black/40" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="What do you want to learn?" className="flex-1 bg-transparent py-2 text-[13.5px] outline-none" />
@@ -92,9 +100,9 @@ function Home({ g, go }: { g: GameState; go: (u: string) => void }) {
   const starter = LL.filter((c) => courseUnlocked(g, c) && !finished(g, c.id)).slice(0, 4);
   return (
     <div className="mx-auto max-w-[1080px] px-5 py-7">
-      <div className="grid grid-cols-[1fr_340px] items-center gap-8 rounded-3xl px-8 py-8 text-white" style={{ background: `linear-gradient(120deg, ${C}, #4f46e5)` }}>
+      <div className="grid grid-cols-[1fr_340px] items-center gap-8 rounded-3xl px-8 py-9 text-white" style={{ background: `linear-gradient(110deg, ${C} 0%, rgba(79,70,229,.9) 55%, rgba(79,70,229,.55) 100%), url(${photo('c_code')}) center/cover` }}>
         <div>
-          <h1 className="text-[34px] font-extrabold leading-tight">Skills that move you up a rung.</h1>
+          <h1 className="display text-[38px] font-bold leading-[1.08] tracking-[-0.02em]">Skills that move you up a rung.</h1>
           <p className="mt-2 text-[15px] opacity-90">Short sessions of two hours. Every session adds skill XP; finishing a course adds a bonus and a certificate of completion for your resume.</p>
           <button onClick={() => go('/courses')} className="mt-4 rounded-full bg-white px-5 py-2 text-[14px] font-bold" style={{ color: C }}>Browse {LL.length} courses</button>
         </div>

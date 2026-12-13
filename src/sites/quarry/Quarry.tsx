@@ -6,10 +6,10 @@ import type { SiteProps } from '../types';
 import { A, NotFound } from '../kit';
 import { fmtDate } from '../../engine/calendar';
 import { searchAll, siteFor, SITES } from '../registry';
+import { Logos, SITE_MARKS } from '../logos';
 
 function Logo({ size = 40 }: { size?: number }) {
-  const c = ['#ff7a1a', '#ffb31a', '#2bb673', '#1a8cff', '#8b5cf6', '#ff4d6d'];
-  return <span className="font-black tracking-tight" style={{ fontSize: size }}>{'quarry'.split('').map((ch, i) => <span key={i} style={{ color: c[i] }}>{ch}</span>)}</span>;
+  return <Logos.quarry size={size / 40} />;
 }
 
 function SearchBox({ initial, go, big }: { initial: string; go: (u: string) => void; big?: boolean }) {
@@ -28,8 +28,8 @@ export function QuarrySite(p: SiteProps) {
   if (path === '/') {
     const visible = SITES.filter((s) => s.searchable && (!s.discoverable || s.discoverable(g)) && !(g.settings.hideGambling && s.gambling));
     return (
-      <div className="flex min-h-full flex-col items-center bg-white pt-[14vh] text-[#111]">
-        <Logo size={64} />
+      <div className="flex min-h-full flex-col items-center pt-[14vh] text-[#1f2d4d]" style={{ background: 'radial-gradient(1200px 420px at 50% -120px, #e3f3ff 0%, #ffffff 70%)' }}>
+        <Logo size={66} />
         <div className="mt-6"><SearchBox initial="" go={go} big /></div>
         <div className="mt-5 flex gap-3">
           <button className="rounded-md bg-[#f3f4f6] px-4 py-2 text-[13px] hover:bg-[#e5e7eb]" onClick={() => go('/search?q=jobs')}>Find jobs</button>
@@ -87,7 +87,7 @@ function Results({ p, q, tab, page, g }: { p: SiteProps; q: string; tab: 'all' |
           return (
             <div key={r.url + r.title} className="mb-6">
               <div className="flex items-center gap-2 text-[12px] text-black/60">
-                {r.kind === 'ad' ? <span className="rounded border border-black/30 px-1 text-[10px] font-bold">Sponsored</span> : site ? <span className="grid h-5 w-5 place-items-center rounded text-[10px] font-bold" style={{ background: site.icon.bg, color: site.icon.fg }}>{site.icon.mark}</span> : <Sparkles size={14} />}
+                {r.kind === 'ad' ? <span className="rounded border border-black/30 px-1 text-[10px] font-bold">Sponsored</span> : site ? <ResultIcon domain={site.domain} bg={site.icon.bg} fg={site.icon.fg} mark={site.icon.mark} /> : <Sparkles size={14} />}
                 <span>{r.url.split('?')[0]}</span>
               </div>
               <A to={r.url} go={go} className="text-[18px] text-[#1a4fd6] hover:underline">{r.title}</A>
@@ -111,4 +111,10 @@ function Results({ p, q, tab, page, g }: { p: SiteProps; q: string; tab: 'all' |
       </div>
     </div>
   );
+}
+
+function ResultIcon({ domain, bg, fg, mark }: { domain: string; bg: string; fg: string; mark: string }) {
+  const Mark = SITE_MARKS[domain];
+  if (Mark) return <span className="grid h-6 w-6 place-items-center rounded-full border border-black/10 bg-white"><Mark size={16} /></span>;
+  return <span className="grid h-6 w-6 place-items-center rounded-full text-[10px] font-bold" style={{ background: bg, color: fg }}>{mark}</span>;
 }

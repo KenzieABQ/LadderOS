@@ -1,21 +1,12 @@
-import type { LucideIcon } from 'lucide-react';
+import { Glossy, type IconName } from './icons';
 
-export function AppIcon({ icon: Icon, colors, size = 44, badge }: { icon: LucideIcon; colors: [string, string]; size?: number; badge?: number }) {
-  const r = Math.round(size * 0.26);
+/** An app's glossy icon with an optional unread badge. */
+export function AppIcon({ glyph, size = 44, badge }: { glyph: IconName; size?: number; badge?: number }) {
   return (
-    <div className="relative" style={{ width: size, height: size }}>
-      <div
-        className="flex h-full w-full items-center justify-center"
-        style={{
-          borderRadius: r,
-          background: `linear-gradient(145deg, ${colors[0]}, ${colors[1]})`,
-          boxShadow: `inset 0 1px 0 rgba(255,255,255,0.35), inset 0 -2px 0 rgba(0,0,0,0.12), 0 4px 10px rgba(0,0,0,0.25)`,
-        }}
-      >
-        <Icon size={Math.round(size * 0.5)} color="#fff" strokeWidth={2.1} style={{ filter: 'drop-shadow(0 1px 1px rgba(0,0,0,0.25))' }} />
-      </div>
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <Glossy name={glyph} size={size} />
       {badge ? (
-        <div className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#ef4f5f] px-1 text-[10px] font-bold text-white shadow">{badge > 99 ? '99+' : badge}</div>
+        <div className="absolute -right-1 -top-1 flex h-[16px] min-w-[16px] items-center justify-center rounded-full border border-white/70 bg-gradient-to-b from-[#ff6b6b] to-[#d92f3b] px-1 text-[9.5px] font-bold text-white shadow">{badge > 99 ? '99+' : badge}</div>
       ) : null}
     </div>
   );

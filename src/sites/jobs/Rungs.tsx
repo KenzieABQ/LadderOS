@@ -11,6 +11,7 @@ import { fmtDate } from '../../engine/calendar';
 import { seeded } from '../../engine/rng';
 import { ApplyFlow, ApplicationsList, MatchBadge, Requirements, ago, jobDescription, match, payLabel } from './common';
 import { ReadMarker } from '../banks/Harborline';
+import { Logos } from '../logos';
 
 const C = '#0d6b4f';
 const ACC = '#f5c033';
@@ -40,10 +41,7 @@ export function RungsSite(p: SiteProps) {
   return (
     <div className="min-h-full bg-[#f3f5f2] text-[#16201b]">
       <header className="sticky top-0 z-10 flex items-center gap-6 border-b border-black/10 bg-white px-8 py-3">
-        <A to="/" go={go} className="flex items-center gap-2 text-[21px] font-extrabold tracking-tight" >
-          <svg width="26" height="26" viewBox="0 0 26 26"><rect width="26" height="26" rx="6" fill={C} /><path d="M8 5v16M18 5v16M8 9h10M8 13h10M8 17h10" stroke={ACC} strokeWidth="2.2" strokeLinecap="round" /></svg>
-          <span style={{ color: C }}>rungs</span>
-        </A>
+        <A to="/" go={go} className="flex items-center"><Logos.rungs /></A>
         <nav className="flex gap-5 text-[13.5px] font-medium">
           <A to="/jobs" go={go} className={path.startsWith('/jobs') ? 'text-[#0d6b4f] underline decoration-2 underline-offset-[18px]' : 'hover:text-[#0d6b4f]'}>Find jobs</A>
           <A to="/companies" go={go} className={path.startsWith('/compan') ? 'text-[#0d6b4f] underline decoration-2 underline-offset-[18px]' : 'hover:text-[#0d6b4f]'}>Companies</A>

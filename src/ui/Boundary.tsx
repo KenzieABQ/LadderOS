@@ -15,7 +15,7 @@ interface State {
   error: Error | null;
 }
 
-/** Keeps a crash in one window or page from taking down the rest of Ladder OS, and shows a spinner while its code loads. */
+/** Keeps a crash in one window or page from taking down the rest of Windoes 12, and shows a spinner while its code loads. */
 export class Boundary extends Component<Props, State> {
   state: State = { error: null };
 

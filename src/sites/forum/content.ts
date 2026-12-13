@@ -141,7 +141,7 @@ export function seededThreads(s: GameState): SeedThread[] {
     {
       id: 'odds-psa', cat: 'risk', pinned: true, replies: 12, views: 6100, title: 'PSA: the odds are printed on the rules page',
       posts: [
-        { author: 'mod_bea', ago: 260, text: 'Every game on the play-money casino sites pays back less than you put in over time, typically 92–97%. It is all on their rules pages. Winnings never count toward career stages or founding a company. Use the daily limits and breaks on the safer-play page, and the Settings app can hide gambling entirely.' },
+        { author: 'mod_bea', ago: 260, text: 'Every game on the play-money casino sites pays back less than you put in over time, typically 92–97%. It is all on their rules pages. Winnings never count toward career stages or founding a company. Use the daily limits and breaks on the safer-play page, and Control Panel can hide gambling entirely.' },
       ],
     },
     {

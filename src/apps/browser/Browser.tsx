@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type CSSProperties } from 'react';
 import { create } from 'zustand';
 import { ArrowLeft, ArrowRight, RotateCw, X, Plus, Lock, Star, Download, Menu, History, Bookmark, KeyRound, Search, ShieldAlert, Globe, Ban, FileDown, FolderOpen, Trash2, Eye, EyeOff } from 'lucide-react';
 import type { Win } from '../../store/os';
@@ -10,12 +10,15 @@ import { SITES, siteFor, searchSites } from '../../sites/registry';
 import type { SiteDef } from '../../sites/types';
 import { openFileById } from '../files/openFile';
 import { Boundary } from '../../ui/Boundary';
+import { SITE_MARKS, CompanyMark, companyShape } from '../../sites/logos';
+import { siteFontVars } from '../../sites/siteFonts';
 
 // ---------------------------------------------------------------- url helpers
 export function normalizeUrl(raw: string): string {
   let u = raw.trim();
-  if (!u) return 'ladder://newtab';
-  if (u.startsWith('ladder://')) return u;
+  if (!u) return 'browser://newtab';
+  if (u.startsWith('browser://')) return u;
+  if (u.startsWith('ladder://')) return 'browser://' + u.slice(9); // links from older saves
   u = u.replace(/^[a-z]+:\/\//i, '').replace(/^www\./i, '');
   const [host, ...rest] = u.split('/');
   // no dot or contains spaces: treat as a search
@@ -25,7 +28,7 @@ export function normalizeUrl(raw: string): string {
 }
 
 export function parseUrl(url: string) {
-  if (url.startsWith('ladder://')) return { domain: 'ladder', path: '/' + url.slice(9), query: {} as Record<string, string> };
+  if (url.startsWith('browser://')) return { domain: 'browser', path: '/' + url.slice(10), query: {} as Record<string, string> };
   const [hostPath, qs = ''] = url.split('?');
   const slash = hostPath.indexOf('/');
   const domain = slash < 0 ? hostPath : hostPath.slice(0, slash);
@@ -40,7 +43,7 @@ export function parseUrl(url: string) {
 
 function titleFor(url: string): string {
   const { domain, path } = parseUrl(url);
-  if (domain === 'ladder') return { '/newtab': 'New tab', '/history': 'History', '/bookmarks': 'Bookmarks', '/downloads': 'Downloads', '/passwords': 'Passwords' }[path] ?? 'Ladder';
+  if (domain === 'browser') return { '/newtab': 'New tab', '/history': 'History', '/bookmarks': 'Bookmarks', '/downloads': 'Downloads', '/passwords': 'Passwords' }[path] ?? 'Browser';
   const site = siteFor(domain);
   if (!site) return domain;
   return site.title?.(path) ?? site.name;
@@ -67,13 +70,18 @@ interface Tab {
   shown: string;
 }
 let tabSeq = 0;
-const newTab = (url = 'ladder://newtab'): Tab => ({ id: 't' + tabSeq++, stack: [url], idx: 0, loading: false, loadId: 0, popup: false, shown: url.startsWith('ladder://') ? url : '' });
+const newTab = (url = 'browser://newtab'): Tab => ({ id: 't' + tabSeq++, stack: [url], idx: 0, loading: false, loadId: 0, popup: false, shown: url.startsWith('browser://') ? url : '' });
 
 function Favicon({ url, size = 16 }: { url: string; size?: number }) {
   const { domain } = parseUrl(url);
+  const companies = useGame((s) => s.game?.companies);
   const site = siteFor(domain);
-  if (domain === 'ladder') return <Globe size={size - 2} className="text-muted" />;
+  if (domain === 'browser') return <Globe size={size - 2} className="text-muted" />;
   if (!site) return <Globe size={size - 2} className="text-muted" />;
+  const Mark = SITE_MARKS[domain];
+  if (Mark) return <span className="grid shrink-0 place-items-center" style={{ width: size, height: size }}><Mark size={size} /></span>;
+  const co = companies?.find((c) => c.domain === domain);
+  if (co) return <span className="grid shrink-0 place-items-center" style={{ width: size, height: size }}><CompanyMark name={co.name} color={co.color} seed={companyShape(co.id)} size={size} /></span>;
   return (
     <span className="grid shrink-0 place-items-center rounded-[4px] font-bold" style={{ width: size, height: size, background: site.icon.bg, color: site.icon.fg, fontSize: size * 0.55 }}>
       {site.icon.mark}
@@ -84,7 +92,7 @@ function Favicon({ url, size = 16 }: { url: string; size?: number }) {
 export function BrowserApp({ win }: { win: Win }) {
   const g = useGame((s) => s.game!);
   const act = useGame((s) => s.act);
-  const [tabs, setTabs] = useState<Tab[]>(() => [newTab(win.arg ? normalizeUrl(String(win.arg)) : 'ladder://newtab')]);
+  const [tabs, setTabs] = useState<Tab[]>(() => [newTab(win.arg ? normalizeUrl(String(win.arg)) : 'browser://newtab')]);
   const [active, setActive] = useState(tabs[0].id);
   const [addr, setAddr] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
@@ -99,7 +107,7 @@ export function BrowserApp({ win }: { win: Win }) {
 
   const startLoad = (id: string, u: string) => {
     clearTimeout(timers.current[id]);
-    const internal = u.startsWith('ladder://');
+    const internal = u.startsWith('browser://');
     const delay = internal ? 0 : Math.min(2600, (160 + Math.random() * 380) / Math.max(0.15, speed));
     patch(id, (t) => ({ ...t, loading: !internal, popup: false }));
     const finish = () => {
@@ -148,7 +156,7 @@ export function BrowserApp({ win }: { win: Win }) {
     handledArg.current = win.argSeq;
     if (!win.arg) return;
     const u = normalizeUrl(String(win.arg));
-    if (url === 'ladder://newtab') navigate(u);
+    if (url === 'browser://newtab') navigate(u);
     else {
       const t = newTab(u);
       setTabs((ts) => [...ts, t]);
@@ -169,11 +177,11 @@ export function BrowserApp({ win }: { win: Win }) {
   const back = () => { if (tab.idx > 0) { patch(tab.id, (t) => ({ ...t, idx: t.idx - 1 })); startLoad(tab.id, tab.stack[tab.idx - 1]); } };
   const forward = () => { if (tab.idx < tab.stack.length - 1) { patch(tab.id, (t) => ({ ...t, idx: t.idx + 1 })); startLoad(tab.id, tab.stack[tab.idx + 1]); } };
   const reload = () => startLoad(tab.id, url);
-  const addTab = (u = 'ladder://newtab') => {
+  const addTab = (u = 'browser://newtab') => {
     const t = newTab(u);
     setTabs((ts) => [...ts, t]);
     setActive(t.id);
-    if (u !== 'ladder://newtab') setTimeout(() => startLoad(t.id, u), 0);
+    if (u !== 'browser://newtab') setTimeout(() => startLoad(t.id, u), 0);
     else setTimeout(() => addrRef.current?.focus(), 30);
   };
   const closeTab = (id: string) => {
@@ -206,8 +214,8 @@ export function BrowserApp({ win }: { win: Win }) {
   };
 
   const { domain } = parseUrl(url);
-  const secure = domain !== 'ladder' && !!siteFor(domain);
-  const display = url.startsWith('ladder://') ? (url === 'ladder://newtab' ? '' : url) : url;
+  const secure = domain !== 'browser' && !!siteFor(domain);
+  const display = url.startsWith('browser://') ? (url === 'browser://newtab' ? '' : url) : url;
 
   return (
     <div className="flex h-full flex-col bg-base" onKeyDown={onKey}>
@@ -231,12 +239,12 @@ export function BrowserApp({ win }: { win: Win }) {
         <button className="rounded-md p-1.5 hover:bg-hover disabled:opacity-30" disabled={tab.idx === 0} onClick={back} title="Back"><ArrowLeft size={16} /></button>
         <button className="rounded-md p-1.5 hover:bg-hover disabled:opacity-30" disabled={tab.idx >= tab.stack.length - 1} onClick={forward} title="Forward"><ArrowRight size={16} /></button>
         <button className="rounded-md p-1.5 hover:bg-hover" onClick={tab.loading ? () => { clearTimeout(timers.current[tab.id]); patch(tab.id, (t) => ({ ...t, loading: false })); } : reload} title="Reload">{tab.loading ? <X size={16} /> : <RotateCw size={15} />}</button>
-        <AddressBar inputRef={addrRef} value={addr ?? display} editing={addr !== null} secure={secure} onEdit={setAddr} onGo={(v) => navigate(v)} bookmarked={bookmarked} onBookmark={toggleBookmark} canBookmark={!url.startsWith('ladder://')} />
+        <AddressBar inputRef={addrRef} value={addr ?? display} editing={addr !== null} secure={secure} onEdit={setAddr} onGo={(v) => navigate(v)} bookmarked={bookmarked} onBookmark={toggleBookmark} canBookmark={!url.startsWith('browser://')} />
         <div className="relative">
           <button className="relative rounded-md p-1.5 hover:bg-hover" title="Downloads" onClick={() => { setDlBubble(!dlBubble); setMenu(false); }}>
             <Download size={16} />
           </button>
-          {dlBubble && <DownloadsBubble onClose={() => setDlBubble(false)} onAll={() => { setDlBubble(false); navigate('ladder://downloads'); }} />}
+          {dlBubble && <DownloadsBubble onClose={() => setDlBubble(false)} onAll={() => { setDlBubble(false); navigate('browser://downloads'); }} />}
         </div>
         <div className="relative">
           <button className="rounded-md p-1.5 hover:bg-hover" title="Menu" onClick={() => { setMenu(!menu); setDlBubble(false); }}><Menu size={16} /></button>
@@ -244,10 +252,10 @@ export function BrowserApp({ win }: { win: Win }) {
             <div className="anim-pop absolute right-0 top-9 z-40 w-52 rounded-xl border border-line bg-surface p-1 shadow-xl" onMouseLeave={() => setMenu(false)}>
               {[
                 { l: 'New tab', i: Plus, f: () => addTab() },
-                { l: 'History', i: History, f: () => navigate('ladder://history') },
-                { l: 'Bookmarks', i: Bookmark, f: () => navigate('ladder://bookmarks') },
-                { l: 'Downloads', i: FileDown, f: () => navigate('ladder://downloads') },
-                { l: 'Passwords', i: KeyRound, f: () => navigate('ladder://passwords') },
+                { l: 'History', i: History, f: () => navigate('browser://history') },
+                { l: 'Bookmarks', i: Bookmark, f: () => navigate('browser://bookmarks') },
+                { l: 'Downloads', i: FileDown, f: () => navigate('browser://downloads') },
+                { l: 'Passwords', i: KeyRound, f: () => navigate('browser://passwords') },
               ].map((m) => <button key={m.l} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-1.5 text-left text-[12.5px] hover:bg-hover" onClick={() => { m.f(); setMenu(false); }}><m.i size={14} /> {m.l}</button>)}
             </div>
           )}
@@ -348,7 +356,7 @@ function AdPopup({ onClose }: { onClose: () => void }) {
       <div className="anim-pop w-[360px] rounded-lg border-4 border-[#ffe600] bg-[#ff2d55] p-5 text-center text-white shadow-2xl">
         <div className="text-[22px] font-black">🎉 YOU ARE VISITOR #1,000,000! 🎉</div>
         <div className="mt-2 text-[13px]">Claim your FREE phone now!!! Only 2 minutes left!!!</div>
-        <div className="mt-3 text-[11px] opacity-80">This pop-up comes from adware on your computer. Clean it in Settings › Performance or with the terminal command <b>clean</b>.</div>
+        <div className="mt-3 text-[11px] opacity-80">This pop-up comes from adware on your computer. Clean it in Control Panel › Performance or with the terminal command <b>clean</b>.</div>
         <button className="mt-4 rounded bg-white px-4 py-1.5 text-[12px] font-bold text-[#ff2d55]" onClick={onClose}>Close ✕</button>
       </div>
     </div>
@@ -363,13 +371,13 @@ function Page({ tab, url, go }: { tab: Tab; url: string; go: (u: string) => void
   const setSession = useSessions((s) => s.set);
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => { scroller.current?.scrollTo(0, 0); }, [tab.loadId]);
-  if (domain === 'ladder') return <div className="h-full overflow-y-auto"><InternalPage path={path} go={go} /></div>;
+  if (domain === 'browser') return <div className="h-full overflow-y-auto"><InternalPage path={path} go={go} /></div>;
   const site = siteFor(domain);
   if (!site) return <div className="h-full overflow-y-auto"><ServerNotFound domain={domain} go={go} /></div>;
   if (site.gambling && hideGambling) return <div className="h-full overflow-y-auto"><Blocked go={go} /></div>;
   const C = site.component;
   return (
-    <div ref={scroller} className="site-root h-full overflow-y-auto">
+    <div ref={scroller} className="site-root h-full overflow-y-auto" style={siteFontVars(domain) as CSSProperties}>
       <Boundary key={tab.loadId + url} label={domain} tone="light">
         <C path={path} query={query} go={go} domain={domain} session={session} setSession={(u) => setSession(domain, u)} />
       </Boundary>
@@ -406,10 +414,10 @@ function Blocked({ go }: { go: (u: string) => void }) {
     <div className="mx-auto max-w-[520px] px-8 py-20 text-center">
       <Ban size={40} className="mx-auto mb-4 text-muted" />
       <h1 className="text-[20px] font-semibold">Gambling content is hidden</h1>
-      <p className="mt-2 text-[13.5px] text-muted">You chose to hide all gambling sites in Settings.</p>
+      <p className="mt-2 text-[13.5px] text-muted">You chose to hide all gambling sites in Control Panel.</p>
       <div className="mt-5 flex justify-center gap-2">
-        <button className="btn" onClick={() => go('ladder://newtab')}>New tab</button>
-        <button className="btn btn-ghost" onClick={() => open('settings', 'privacy')}>Open Settings</button>
+        <button className="btn" onClick={() => go('browser://newtab')}>New tab</button>
+        <button className="btn btn-ghost" onClick={() => open('settings', 'privacy')}>Open Control Panel</button>
       </div>
     </div>
   );
@@ -524,7 +532,7 @@ function InternalPage({ path, go }: { path: string; go: (u: string) => void }) {
       </Wrap>
     );
   }
-  return <ServerNotFound domain={'ladder:/' + path} go={go} />;
+  return <ServerNotFound domain={'browser:/' + path} go={go} />;
 }
 
 export { searchSites };

@@ -11,6 +11,8 @@ import { playerStage, currentStage } from '../../engine/jobs';
 import { STAGES } from '../../config/careers';
 import { seeded } from '../../engine/rng';
 import { sfx } from '../../os/sound';
+import { Logos } from '../logos';
+import { photo } from '../../assets/photos';
 
 const C = '#c2410c';
 const ALL = [...HOUSING, ...HOMES_FOR_SALE];
@@ -22,6 +24,8 @@ export function RoomArt({ h, w = 360, hgt = 200 }: { h: HousingOption; w?: numbe
   const wall = walls[Math.min(walls.length - 1, h.quality)];
   const floor = ['#8a7a66', '#a0805c', '#b48a5e', '#c9a87c', '#d8c3a5'][h.quality];
   const win = 40 + h.quality * 22;
+  const src = photo(h.id);
+  if (src) return <img src={src} alt={h.name} loading="lazy" className="block w-full rounded-lg object-cover" style={{ height: hgt, maxWidth: w }} />;
   return (
     <svg viewBox="0 0 360 200" width={w} height={hgt} className="block rounded-lg" preserveAspectRatio="xMidYMid slice">
       <rect width="360" height="200" fill={wall} />
@@ -60,10 +64,10 @@ export function NestfindSite(p: SiteProps) {
   else page = <NotFound go={go} home="/" brand="Nestfind" color={C} />;
   const nav: [string, string][] = [['/rent', 'Rent'], ['/buy', 'Buy'], ['/my-home', 'My home'], ['/guides', 'Guides']];
   return (
-    <div className="min-h-full bg-[#fbf7f2] text-[#2a1a12]" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
+    <div className="min-h-full bg-[#fbf7f2] text-[#2a1a12]" style={{ fontFamily: 'var(--site-body)' }}>
       <header className="border-b border-black/10 bg-white">
         <div className="mx-auto flex max-w-[1040px] items-center gap-6 px-5 py-3.5">
-          <A to="/" go={go} className="flex items-center gap-2 text-[22px] font-bold" style={{ color: C }}><Home size={22} /> nestfind</A>
+          <A to="/" go={go} className="flex items-center"><Logos.nestfind /></A>
           <nav className="flex gap-1 font-sans text-[13.5px]">
             {nav.map(([to, l]) => <A key={to} to={to} go={go} className={`rounded-full px-3.5 py-1.5 ${path === to || (to !== '/' && path.startsWith(to)) ? 'bg-[#fbe9dc] font-semibold' : 'hover:bg-black/5'}`}>{l}</A>)}
           </nav>
@@ -82,7 +86,7 @@ function Landing({ g, go }: { g: GameState; go: (u: string) => void }) {
     <div className="mx-auto max-w-[1040px] px-5 py-8">
       <div className="grid grid-cols-[1fr_380px] items-center gap-8">
         <div>
-          <h1 className="text-[40px] font-bold leading-tight">A better place to come home to.</h1>
+          <h1 className="display text-[46px] leading-[1.05]">A better place to come home to.</h1>
           <p className="mt-3 font-sans text-[15px] text-black/65">Where you live affects your health and happiness every week. Landlords ask for proof of income, so better places open up as your career grows.</p>
           <div className="mt-5 flex gap-3 font-sans">
             <button onClick={() => go('/rent')} className="flex items-center gap-2 rounded-full px-5 py-2.5 text-[14px] font-semibold text-white" style={{ background: C }}><KeyRound size={16} /> Homes to rent</button>
@@ -109,7 +113,7 @@ function List({ g, go, kind }: { g: GameState; go: (u: string) => void; kind: 'r
   const homes = kind === 'rent' ? HOUSING : HOMES_FOR_SALE;
   return (
     <div className="mx-auto max-w-[1040px] px-5 py-7">
-      <h1 className="text-[30px] font-bold">{kind === 'rent' ? 'Homes to rent' : 'Homes for sale'}</h1>
+      <h1 className="display text-[36px]">{kind === 'rent' ? 'Homes to rent' : 'Homes for sale'}</h1>
       <p className="mb-5 font-sans text-[14px] text-black/60">{kind === 'rent' ? 'Rent is charged weekly with your other bills. Moving costs the deposit plus $80 for a van; your old deposit comes back.' : 'Buying needs a down payment, 2% fees and a Harborline mortgage. No rent, but utilities still apply, and homes can gain or lose value.'}</p>
       <div className="grid grid-cols-2 gap-4">
         {homes.map((h) => {

@@ -8,7 +8,7 @@ import type { Education, Strength } from '../engine/types';
 import { estateFor, familyRecord, surnameOf } from '../engine/legacy';
 import { money } from '../engine/calendar';
 import { sfx } from './sound';
-import { LadderLogo } from './Boot';
+import { OSLogo } from './Boot';
 
 /** Shown instead of the desktop once a life has retired: the summary, then the heir's setup. */
 export function LegacyScreen({ onContinue, onLogout }: { onContinue: () => void; onLogout: () => void }) {
@@ -37,8 +37,8 @@ export function LegacyScreen({ onContinue, onLogout }: { onContinue: () => void;
   };
 
   return (
-    <div className="fixed inset-0 overflow-auto" data-theme="graphite" data-accent="violet">
-      <Wallpaper id="dunes" className="blur-lg" />
+    <div className="fixed inset-0 overflow-auto" data-theme="graphite" data-accent="blue">
+      <Wallpaper id="glasswave" className="blur-lg" />
       <div className="absolute inset-0 bg-black/50" />
       <div className="relative mx-auto flex min-h-full max-w-[920px] flex-col items-center px-6 py-10 text-white">
         <Crown size={40} className="text-amber-300" />
@@ -110,7 +110,7 @@ export function LegacyScreen({ onContinue, onLogout }: { onContinue: () => void;
             </div>
           </div>
         )}
-        <div className="mt-8 flex items-center gap-2 text-[12px] opacity-60"><LadderLogo size={16} /> Ladderbound · legacy</div>
+        <div className="mt-8 flex items-center gap-2 text-[12px] opacity-60"><OSLogo size={16} /> Ladderbound · legacy</div>
       </div>
     </div>
   );

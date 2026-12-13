@@ -14,7 +14,8 @@ export default defineConfig({
   build: single
     ? {
         outDir: 'dist-single',
-        assetsInlineLimit: () => true,
+        // every asset is inlined except the old .woff font fallbacks: browsers that run this game all read .woff2
+        assetsInlineLimit: (file: string) => !file.endsWith('.woff'),
         cssCodeSplit: false,
         chunkSizeWarningLimit: 4000,
         rolldownOptions: { output: { codeSplitting: false } },

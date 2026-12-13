@@ -10,6 +10,7 @@ import { kiteLaunch, kiteCashOut, playDice, playPeg } from '../../engine/casino/
 import { diceMultiple, diceExactRTP, pegExactRTP, pegBinChance } from '../../engine/casino/games';
 import { KITE_EDGE, KITE_GROWTH, KITE_MAX, DICE_CHANCE, DICE_EDGE, PEG_ROWS, PEG_MULTS, type PegRisk } from '../../config/casino';
 import { sfx } from '../../os/sound';
+import { Logos } from '../logos';
 
 const T: Theme = { brand: 'Tallwind', accent: '#38bdf8', card: '#111a3a', line: '#24315e', text: '#e6ecff', muted: '#93a0c8' };
 const BG = '#0a1028';
@@ -34,7 +35,7 @@ export function TallwindSite(p: SiteProps) {
     <div className="min-h-full" style={{ background: BG, color: T.text }}>
       <header className="border-b" style={{ borderColor: T.line, background: 'linear-gradient(90deg,#0d1640,#0a1028)' }}>
         <div className="mx-auto flex max-w-[1080px] items-center gap-6 px-5 py-3">
-          <A to="/" go={go} className="flex items-center gap-2 text-[22px] font-black lowercase tracking-tight"><Wind size={24} color={T.accent} /><span>tall<span style={{ color: T.accent }}>wind</span></span></A>
+          <A to="/" go={go} className="flex items-center"><Logos.tallwind /></A>
           <nav className="flex flex-1 gap-4 text-[13px]">
             {NAV.map(([to, label]) => <A key={to} to={to} go={go} className={path === to ? 'font-bold text-white' : 'hover:text-white'} style={{ color: path === to ? undefined : T.muted }}>{label}</A>)}
           </nav>

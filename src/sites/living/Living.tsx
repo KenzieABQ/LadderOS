@@ -13,6 +13,8 @@ import { primary } from '../../engine/bank';
 import { seeded } from '../../engine/rng';
 import { fmtDate } from '../../engine/calendar';
 import { sfx } from '../../os/sound';
+import { Logos } from '../logos';
+import { photo } from '../../assets/photos';
 
 type Msg = { ok: boolean; text: string } | null;
 const Note = ({ m }: { m: Msg }) => (m ? <div className={`mt-3 rounded-md px-3 py-2 text-[13px] font-semibold ${m.ok ? 'bg-[#dcfce7] text-[#166534]' : 'bg-[#fee2e2] text-[#991b1b]'}`}>{m.text}</div> : null);
@@ -24,6 +26,8 @@ const CAR_COLORS: Record<string, string> = { v_scooter: '#f59e0b', v_hatch: '#60
 
 function CarArt({ id, w = 300 }: { id: string; w?: number }) {
   const col = CAR_COLORS[id] ?? '#888';
+  const src = photo(id);
+  if (src) return <img src={src} alt="" loading="lazy" className="block w-full object-cover" style={{ maxWidth: w, height: w / 2, width: '100%' }} />;
   if (id === 'v_scooter') {
     return (
       <svg viewBox="0 0 300 150" width={w} className="block">
@@ -65,10 +69,10 @@ export function WheelhouseSite(p: SiteProps) {
   else if (path === '/compare') page = <Compare g={g} go={go} />;
   else page = <NotFound go={go} home="/" brand="Wheelhouse Motors" color={WR} />;
   return (
-    <div className="min-h-full bg-white text-[#111827]" style={{ fontFamily: '"Arial Narrow", Arial, sans-serif' }}>
+    <div className="min-h-full bg-white text-[#111827]" style={{ fontFamily: 'var(--site-body)' }}>
       <header style={{ background: W }} className="text-white">
         <div className="mx-auto flex max-w-[1040px] items-center gap-6 px-5 py-3">
-          <A to="/" go={go} className="flex items-center gap-2 text-[22px] font-black uppercase italic tracking-tight"><Car size={24} color={WR} /> Wheelhouse<span style={{ color: WR }}>Motors</span></A>
+          <A to="/" go={go} className="flex items-center"><Logos.wheelhouse /></A>
           <nav className="flex gap-4 text-[13.5px] font-bold uppercase">
             <A to="/" go={go} className="hover:text-[#f87171]">Inventory</A>
             <A to="/compare" go={go} className="hover:text-[#f87171]">Car or transit?</A>
@@ -87,7 +91,7 @@ function Lot({ g, go }: { g: GameState; go: (u: string) => void }) {
   return (
     <div className="mx-auto max-w-[1040px] px-5 py-6">
       <div className="mb-5 flex items-end justify-between">
-        <div><h1 className="text-[32px] font-black uppercase italic">On the lot today</h1><div className="text-[14px] text-black/60">A car saves commuting energy and opens jobs across the city, but it costs money every week.</div></div>
+        <div><h1 className="display text-[36px] font-bold uppercase italic tracking-wide">On the lot today</h1><div className="text-[14px] text-black/60">A car saves commuting energy and opens jobs across the city, but it costs money every week.</div></div>
         {g.vehicle && <A to="/garage" go={go} className="rounded px-4 py-2 text-[13px] font-bold uppercase text-white" style={{ background: WR }}>Your {g.vehicle.name}</A>}
       </div>
       <div className="grid grid-cols-3 gap-4">
@@ -201,6 +205,7 @@ function Compare({ g, go }: { g: GameState; go: (u: string) => void }) {
 
 // ================================================================ Shieldwise insurance
 const S = '#4338ca';
+const COVER_PIC: Record<'health' | 'home' | 'vehicle', string> = { health: 'n_hospital', home: 'studio', vehicle: 'v_hatch' };
 const COVERS: Record<'health' | 'home' | 'vehicle', { icon: typeof Shield; blurb: string }> = {
   health: { icon: HeartPulse, blurb: 'Dentist emergencies and illness. You pay a 15% excess per claim.' },
   home: { icon: HomeIcon, blurb: 'Burst pipes, leaks and damaged belongings. Needs your own front door (studio or better).' },
@@ -216,10 +221,10 @@ export function ShieldwiseSite(p: SiteProps) {
   else if (path === '/faq') page = <Faq />;
   else page = <NotFound go={go} home="/" brand="Shieldwise" color={S} />;
   return (
-    <div className="min-h-full bg-[#f5f5ff] text-[#1e1b4b]" style={{ fontFamily: 'system-ui, sans-serif' }}>
+    <div className="min-h-full bg-[#f5f5ff] text-[#1e1b4b]" style={{ fontFamily: 'var(--site-body)' }}>
       <header className="bg-white shadow-sm">
         <div className="mx-auto flex max-w-[960px] items-center gap-6 px-5 py-3.5">
-          <A to="/" go={go} className="flex items-center gap-2 text-[20px] font-bold" style={{ color: S }}><ShieldCheck size={22} /> Shieldwise</A>
+          <A to="/" go={go} className="flex items-center"><Logos.shieldwise /></A>
           <nav className="flex gap-4 text-[13.5px] font-medium"><A to="/" go={go} className="hover:underline">My cover</A><A to="/claims" go={go} className="hover:underline">Claims</A><A to="/faq" go={go} className="hover:underline">Questions</A></nav>
         </div>
       </header>
@@ -234,22 +239,39 @@ function Plans({ g, go }: { g: GameState; go: (u: string) => void }) {
   const [msg, setMsg] = useState<Msg>(null);
   const m = DIFFICULTY[g.difficulty].costMult;
   return (
+    <>
+    <section className="text-white" style={{ background: `radial-gradient(600px 300px at 85% 30%, #6d5cff 0%, transparent 70%), ${S}` }}>
+      <div className="mx-auto grid max-w-[960px] grid-cols-[1.3fr_1fr] items-center gap-8 px-5 py-10">
+        <div>
+          <div className="text-[12px] font-semibold uppercase tracking-[0.18em] text-white/70">Insurance without the small print</div>
+          <h1 className="display mt-2 text-[40px] font-semibold leading-[1.08]">Simple cover<br />for surprises.</h1>
+          <p className="mt-3 max-w-[420px] text-[14.5px] text-white/80">Emergencies happen to everyone. Cover turns a $300 shock into a small excess. Turn each policy on or off any time.</p>
+        </div>
+        <div className="rounded-2xl bg-white p-5 text-[#1e1b4b] shadow-xl">
+          <div className="text-[12px] font-semibold uppercase tracking-wide text-black/50">Your cover today</div>
+          {(Object.keys(INSURANCE) as (keyof typeof INSURANCE)[]).map((k) => <div key={k} className="mt-2 flex items-center justify-between border-b border-black/5 pb-2 text-[14px]"><span>{INSURANCE[k].name}</span><b style={{ color: g.insurance[k] ? '#15803d' : '#9ca3af' }}>{g.insurance[k] ? 'Active' : 'Not covered'}</b></div>)}
+          <div className="mt-3 text-[12px] text-black/50">Owl-eyed claims: paid automatically, excess 15%.</div>
+        </div>
+      </div>
+    </section>
     <div className="mx-auto max-w-[960px] px-5 py-7">
-      <h1 className="text-[28px] font-bold">Simple cover for surprises</h1>
-      <p className="mb-5 text-[14px] text-black/60">Emergencies happen to everyone. Cover turns a $300 shock into a small excess. Turn each policy on or off any time.</p>
+      <h2 className="display mb-4 text-[24px] font-semibold">Pick your cover</h2>
       <div className="grid grid-cols-3 gap-4">
         {(Object.keys(INSURANCE) as (keyof typeof INSURANCE)[]).map((k) => {
           const on = g.insurance[k];
           const Icon = COVERS[k].icon;
           const risks = EMERGENCIES.filter((e) => e.insured === k);
           return (
-            <div key={k} className={`rounded-2xl bg-white p-5 shadow-sm ${on ? 'ring-2' : ''}`} style={on ? { boxShadow: `0 0 0 2px ${S}` } : undefined}>
-              <Icon size={26} color={S} />
+            <div key={k} className={`overflow-hidden rounded-2xl bg-white shadow-sm ${on ? 'ring-2' : ''}`} style={on ? { boxShadow: `0 0 0 2px ${S}` } : undefined}>
+              <div className="h-[110px]" style={{ background: `linear-gradient(0deg, rgba(67,56,202,.35), rgba(67,56,202,0)), url(${photo(COVER_PIC[k])}) center/cover` }} />
+              <div className="p-5 pt-3">
+              <Icon size={22} color={S} />
               <div className="mt-2 text-[17px] font-bold">{INSURANCE[k].name}</div>
               <div className="text-[24px] font-bold">{usd(INSURANCE[k].weekly * m)}<span className="text-[13px] font-normal text-black/50"> /week</span></div>
               <p className="mt-1 text-[13px] text-black/60">{COVERS[k].blurb}</p>
               <ul className="mt-2 space-y-1 text-[12.5px]">{risks.map((e) => <li key={e.id} className="flex gap-1.5"><Check size={13} className="mt-0.5 shrink-0" color={S} /> {e.text.replace(/\.$/, '')} (${e.cost[0]}–${e.cost[1]}+)</li>)}</ul>
               <button onClick={() => { const r = act((s) => setInsurance(s, k, !on)); setMsg({ ok: r.ok, text: r.message }); }} className={`mt-4 w-full rounded-full py-2 text-[13.5px] font-semibold ${on ? 'border-2' : 'text-white'}`} style={on ? { borderColor: S, color: S } : { background: S }}>{on ? 'Cancel cover' : 'Get covered'}</button>
+              </div>
             </div>
           );
         })}
@@ -257,6 +279,7 @@ function Plans({ g, go }: { g: GameState; go: (u: string) => void }) {
       <Note m={msg} />
       <p className="mt-5 text-[13px] text-black/60">Not sure what you need? Read <A to="/faq" go={go} className="underline" style={{ color: S }}>common questions</A>.</p>
     </div>
+    </>
   );
 }
 
@@ -297,10 +320,12 @@ function Faq() {
 // ================================================================ Basketful groceries
 const B = '#15803d';
 const PLAN_ICON = { basic: Soup, normal: Salad, healthy: Leaf };
+const PLAN_PIC = { basic: 'g_pasta', normal: 'g_bread', healthy: 'g_salad' };
+const RECIPE_PIC: Record<string, string> = { 'lentil-stew': 'g_tomato', 'seeded-loaf': 'g_bread', traybake: 'g_produce', 'pasta-bake': 'g_pasta', 'salmon-bowl': 'g_salad', 'overnight-oats': 'g_fruit' };
 const PRODUCE = ['rice', 'oats', 'eggs', 'lentils', 'spinach', 'tomatoes', 'salmon', 'chicken thighs', 'tofu', 'apples', 'yoghurt', 'pasta', 'peppers', 'sweet potatoes', 'beans', 'berries', 'bread', 'cheese', 'broccoli', 'carrots'];
 const RECIPES = [
   { slug: 'lentil-stew', name: 'Smoky lentil stew', plan: 'basic', mins: 35, body: 'Fry an onion, add lentils, tinned tomatoes and smoked paprika. Simmer 25 minutes. Feeds four for very little.' },
-  { slug: 'egg-fried-rice', name: 'Egg fried rice', plan: 'basic', mins: 15, body: 'Day-old rice, two eggs, frozen peas, soy sauce. Hot pan, no fuss.' },
+  { slug: 'seeded-loaf', name: 'Simple seeded loaf', plan: 'basic', mins: 70, body: 'Flour, yeast, warm water, salt and a spoon of poppy seeds. Knead ten minutes, rise an hour, bake 35. Cheaper than any bakery.' },
   { slug: 'traybake', name: 'Chicken & veg traybake', plan: 'normal', mins: 45, body: 'Chicken thighs, peppers, sweet potato and garlic on one tray. 40 minutes in a hot oven.' },
   { slug: 'pasta-bake', name: 'Spinach pasta bake', plan: 'normal', mins: 30, body: 'Pasta, spinach, tomatoes and cheese, baked until golden.' },
   { slug: 'salmon-bowl', name: 'Salmon grain bowl', plan: 'healthy', mins: 25, body: 'Roast salmon, brown rice, broccoli, pickled carrots and a yoghurt dressing.' },
@@ -318,10 +343,10 @@ export function BasketfulSite(p: SiteProps) {
   else if (parts[0] === 'recipes' && RECIPES.some((r) => r.slug === parts[1])) page = <Recipe slug={parts[1]} go={go} />;
   else page = <NotFound go={go} home="/" brand="Basketful" color={B} />;
   return (
-    <div className="min-h-full bg-[#f7fbf4] text-[#14281a]" style={{ fontFamily: '"Trebuchet MS", system-ui, sans-serif' }}>
+    <div className="min-h-full bg-[#f7fbf4] text-[#14281a]" style={{ fontFamily: 'var(--site-body)' }}>
       <header className="border-b border-black/5 bg-white">
         <div className="mx-auto flex max-w-[960px] items-center gap-6 px-5 py-3.5">
-          <A to="/" go={go} className="flex items-center gap-2 text-[21px] font-bold lowercase" style={{ color: B }}><ShoppingBasket size={22} /> basketful</A>
+          <A to="/" go={go} className="flex items-center"><Logos.basketful /></A>
           <nav className="flex gap-4 text-[13.5px]"><A to="/" go={go} className="hover:underline">Plans</A><A to="/this-week" go={go} className="hover:underline">This week’s box</A><A to="/recipes" go={go} className="hover:underline">Recipes</A></nav>
         </div>
       </header>
@@ -337,16 +362,22 @@ function FoodPlans({ g, go }: { g: GameState; go: (u: string) => void }) {
   const m = DIFFICULTY[g.difficulty].costMult;
   return (
     <div className="mx-auto max-w-[960px] px-5 py-7">
-      <h1 className="text-[30px] font-bold">Eat well, every week</h1>
-      <p className="mb-5 text-[14px] text-black/60">Your plan is charged weekly with your bills. Better food slowly raises health and happiness; the cheapest plan slowly wears them down.</p>
+      <div className="mb-6 flex min-h-[220px] items-end overflow-hidden rounded-[28px] p-7 text-white" style={{ background: `linear-gradient(0deg, rgba(20,40,26,.8) 0%, rgba(20,40,26,0) 70%), url(${photo('g_store')}) center/cover` }}>
+        <div>
+          <h1 className="display text-[40px] font-extrabold leading-none">Eat well, every week</h1>
+          <p className="mt-2 max-w-[560px] text-[14px] text-white/85">Your plan is charged weekly with your bills. Better food slowly raises health and happiness; the cheapest plan slowly wears them down.</p>
+        </div>
+      </div>
       <div className="grid grid-cols-3 gap-4">
         {(Object.keys(FOOD_PLANS) as (keyof typeof FOOD_PLANS)[]).map((k) => {
           const f = FOOD_PLANS[k];
           const Icon = PLAN_ICON[k];
           const on = g.foodPlan === k;
           return (
-            <div key={k} className="rounded-2xl bg-white p-5 shadow-sm" style={on ? { boxShadow: `0 0 0 2px ${B}` } : undefined}>
-              <Icon size={28} color={B} />
+            <div key={k} className="overflow-hidden rounded-[22px] bg-white shadow-sm" style={on ? { boxShadow: `0 0 0 3px ${B}` } : undefined}>
+              <img src={photo(PLAN_PIC[k])} alt="" loading="lazy" className="h-[120px] w-full object-cover" />
+              <div className="p-5 pt-3">
+              <Icon size={22} color={B} />
               <div className="mt-2 text-[18px] font-bold">{f.name}</div>
               <div className="text-[24px] font-bold">{usd(f.weekly * m)}<span className="text-[13px] font-normal text-black/50"> /week</span></div>
               <div className="mt-2 space-y-0.5 text-[13px]">
@@ -355,6 +386,7 @@ function FoodPlans({ g, go }: { g: GameState; go: (u: string) => void }) {
               </div>
               {on ? <div className="mt-4 flex items-center justify-center gap-1.5 rounded-full bg-[#dcfce7] py-2 text-[13.5px] font-semibold" style={{ color: B }}><Check size={15} /> Your plan</div>
                 : <button onClick={() => { const r = act((s) => setFoodPlan(s, k)); setMsg({ ok: r.ok, text: r.message }); }} className="mt-4 w-full rounded-full py-2 text-[13.5px] font-semibold text-white" style={{ background: B }}>Switch to this plan</button>}
+              </div>
             </div>
           );
         })}
@@ -386,7 +418,7 @@ function Recipes({ go }: { go: (u: string) => void }) {
   return (
     <div className="mx-auto max-w-[960px] px-5 py-7">
       <h1 className="mb-4 text-[28px] font-bold">Recipes</h1>
-      <div className="grid grid-cols-3 gap-3">{RECIPES.map((x) => <A key={x.slug} to={'/recipes/' + x.slug} go={go} className="rounded-xl bg-white p-4 shadow-sm hover:shadow"><div className="font-bold">{x.name}</div><div className="text-[12.5px] text-black/55">{x.mins} min · {FOOD_PLANS[x.plan as keyof typeof FOOD_PLANS].name}</div></A>)}</div>
+      <div className="grid grid-cols-3 gap-3">{RECIPES.map((x) => <A key={x.slug} to={'/recipes/' + x.slug} go={go} className="overflow-hidden rounded-[18px] bg-white shadow-sm hover:shadow"><img src={photo(RECIPE_PIC[x.slug])} alt="" loading="lazy" className="h-[120px] w-full object-cover" /><div className="p-4 pt-3"><div className="font-bold">{x.name}</div><div className="text-[12.5px] text-black/55">{x.mins} min · {FOOD_PLANS[x.plan as keyof typeof FOOD_PLANS].name}</div></div></A>)}</div>
     </div>
   );
 }
@@ -396,7 +428,8 @@ function Recipe({ slug, go }: { slug: string; go: (u: string) => void }) {
   return (
     <div className="mx-auto max-w-[680px] px-5 py-7">
       <div className="text-[12px] text-black/50"><A to="/recipes" go={go} className="hover:underline">Recipes</A> › {x.name}</div>
-      <h1 className="mt-1 text-[28px] font-bold">{x.name}</h1>
+      <h1 className="display mt-1 text-[32px] font-extrabold">{x.name}</h1>
+      <img src={photo(RECIPE_PIC[x.slug])} alt="" className="mt-3 h-[260px] w-full rounded-[22px] object-cover" />
       <div className="text-[13px] text-black/55">{x.mins} minutes · from the {FOOD_PLANS[x.plan as keyof typeof FOOD_PLANS].name} box</div>
       <p className="mt-4 rounded-xl bg-white p-5 text-[15px] leading-relaxed shadow-sm">{x.body}</p>
     </div>

@@ -13,6 +13,7 @@ import {
 } from '../../engine/casino/games';
 import { SLOT_STRIP, SLOT_PAYS, SLOT_LINES, SLOT_CHERRY_PARTIAL, SCRATCH_TICKETS, BONUS_MAX, BONUS_WAGER_MULT, type SlotSymbol, type ScratchKind } from '../../config/casino';
 import { sfx } from '../../os/sound';
+import { Logos } from '../logos';
 
 const T: Theme = { brand: 'Gilded Gull', accent: '#d4af37', card: '#10302a', line: '#24493f', text: '#f5efe0', muted: '#a9b8ad' };
 const BG = '#0a1f1b';
@@ -41,10 +42,7 @@ export function GildedGullSite(p: SiteProps) {
       </div>
       <header className="border-b" style={{ borderColor: T.line }}>
         <div className="mx-auto flex max-w-[1080px] items-center gap-6 px-5 py-3">
-          <A to="/" go={go} className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full border-2" style={{ borderColor: T.accent }}><Bird size={20} color={T.accent} /></span>
-            <span className="font-serif text-[22px] tracking-wide" style={{ color: T.accent }}>Gilded Gull</span>
-          </A>
+          <A to="/" go={go} className="flex items-center"><Logos.gildedgull /></A>
           <nav className="flex flex-1 flex-wrap gap-4 text-[13px]">
             {NAV.map(([to, label]) => <A key={to} to={to} go={go} className={`hover:text-white ${path === to ? 'font-bold text-white' : ''}`} style={{ color: path === to ? undefined : T.muted }}>{label}</A>)}
           </nav>
@@ -586,7 +584,7 @@ function Rules() {
       </Card>
       <Card t={T}>
         <h2 className="flex items-center gap-2 font-serif text-[20px]"><Landmark size={18} color={T.accent} /> Play money</h2>
-        <p className="mt-1 text-[13px]" style={{ color: T.muted }}>Gilded Gull exists only inside Ladder OS. You cannot buy chips with real money, win anything real or cash out of the game. Winnings never count toward milestones, goals, promotions or company founding.</p>
+        <p className="mt-1 text-[13px]" style={{ color: T.muted }}>Gilded Gull exists only inside this game. You cannot buy chips with real money, win anything real or cash out of the game. Winnings never count toward milestones, goals, promotions or company founding.</p>
       </Card>
     </div>
   );
@@ -599,7 +597,7 @@ function Terms() {
     <div className="mx-auto max-w-[760px]">
       <h1 className="font-serif text-[30px]" style={{ color: T.accent }}>Terms of play</h1>
       <p className="text-[12.5px]" style={{ color: T.muted }}>Last updated at the start of the season. By opening a wallet you agree to these terms.</p>
-      <S n="1." title="Play money">All balances are in-game money that comes from your Ladder OS bank. Nothing can be bought with real money, exchanged for real prizes or taken out of the game.</S>
+      <S n="1." title="Play money">All balances are in-game money that comes from your in-game bank. Nothing can be bought with real money, exchanged for real prizes or taken out of the game.</S>
       <S n="2." title="Age">Players must be 18 or older.</S>
       <S n="3." title="Limits">Daily stake limits and a daily win stop apply in every Port Halden casino and depend on your career stage. They reset when you sleep.</S>
       <S n="4." title="Withdrawals">Withdrawals reach your bank in 1 to 3 days. Withdrawals are not possible while a bonus has wagering left (section 14).</S>

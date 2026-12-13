@@ -1,10 +1,10 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
-@import '@fontsource/jetbrains-mono/400.css';
-@import '@fontsource/jetbrains-mono/700.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
+@import '@fontsource/jetbrains-mono/latin-700.css';
 
 @theme inline {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  /* Windoes 12 system font. Verdana ships with Windows, macOS and iOS; elsewhere a Verdana-like face stands in. */
+  --font-sans: Verdana, 'DejaVu Sans', 'Bitstream Vera Sans', Geneva, Tahoma, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   --color-base: var(--win-bg);
   --color-head: var(--win-head);
@@ -22,13 +22,26 @@
   --color-warning: #f0a33a;
 }
 
+/* defaults for every theme; light themes override below */
+:root,
+[data-theme] {
+  --taskbar: rgba(18, 22, 32, 0.9);
+  --taskbar-fg: #f1f4f9;
+  --btn-top: color-mix(in srgb, var(--surface-2) 88%, white 12%);
+  --btn-bot: var(--surface-2);
+  --btn-border: color-mix(in srgb, var(--fg) 22%, transparent);
+  --input-bg: color-mix(in srgb, var(--win-bg) 70%, black 30%);
+  --input-border: color-mix(in srgb, var(--fg) 22%, transparent);
+  --win-radius: 7px;
+}
+
 :root,
 [data-theme='graphite'] {
   --win-bg: #1d1e23;
-  --win-head: #232429;
+  --win-head: #26282e;
   --surface: #26272d;
   --surface-2: #2f3037;
-  --line: rgba(255, 255, 255, 0.075);
+  --line: rgba(255, 255, 255, 0.1);
   --fg: #ebecf0;
   --muted: #9b9daa;
   --hover: rgba(255, 255, 255, 0.06);
@@ -39,14 +52,21 @@
   --scheme: dark;
 }
 [data-theme='daylight'] {
-  --win-bg: #fafafb;
-  --win-head: #f1f2f4;
-  --surface: #f0f1f4;
-  --surface-2: #e6e7eb;
-  --line: rgba(10, 12, 20, 0.09);
-  --fg: #1c1d22;
-  --muted: #676a75;
-  --hover: rgba(10, 12, 20, 0.05);
+  --win-bg: #ffffff;
+  --win-head: #f3f6fa;
+  --surface: #f4f6f9;
+  --surface-2: #e8ecf1;
+  --line: #d6dce4;
+  --fg: #1e2430;
+  --muted: #5d6676;
+  --hover: #e8f0fb;
+  --taskbar: rgba(236, 240, 246, 0.9);
+  --taskbar-fg: #1b2230;
+  --btn-top: #ffffff;
+  --btn-bot: #edf0f4;
+  --btn-border: #b8c0cb;
+  --input-bg: #ffffff;
+  --input-border: #b9c1cc;
   --panel: rgba(248, 248, 250, 0.78);
   --panel-fg: #17181c;
   --dock: rgba(250, 250, 252, 0.6);
@@ -118,7 +138,14 @@
   --win-head: #f4eedd;
   --surface: #f3ecd9;
   --surface-2: #e9e0c7;
-  --line: rgba(80, 60, 10, 0.12);
+  --line: #ddd2b4;
+  --taskbar: rgba(246, 240, 224, 0.9);
+  --taskbar-fg: #2a2414;
+  --btn-top: #fffdf6;
+  --btn-bot: #f1e9d4;
+  --btn-border: #c9bb93;
+  --input-bg: #fffdf8;
+  --input-border: #c9bb93;
   --fg: #2a2414;
   --muted: #7a6c4c;
   --hover: rgba(80, 60, 10, 0.06);
@@ -128,6 +155,7 @@
   --shadow: 0 18px 50px rgba(60, 40, 0, 0.18), 0 2px 8px rgba(60, 40, 0, 0.1);
   --scheme: light;
 }
+
 
 [data-accent='violet'] { --accent: #8b6cff; --accent-fg: #fff; --accent-soft: rgba(139, 108, 255, 0.16); }
 [data-accent='teal'] { --accent: #17b3a0; --accent-fg: #fff; --accent-soft: rgba(23, 179, 160, 0.16); }
@@ -164,15 +192,16 @@ button {
   scrollbar-color: color-mix(in srgb, var(--fg) 22%, transparent) transparent;
 }
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
 }
 ::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--fg) 20%, transparent);
-  border-radius: 10px;
+  background: color-mix(in srgb, var(--fg) 24%, transparent);
+  border-radius: 6px;
   border: 3px solid transparent;
   background-clip: padding-box;
 }
+::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--fg) 38%, transparent); }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
@@ -220,6 +249,11 @@ button {
 @keyframes blink {
   50% { opacity: 0; }
 }
+@keyframes flyout-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.anim-flyout { animation: flyout-in 0.16s cubic-bezier(0.2, 0.9, 0.3, 1); }
 .anim-win { animation: win-open 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
 .anim-fade { animation: fade-in 0.18s ease-out; }
 .anim-pop { animation: pop-in 0.16s ease-out; }
@@ -229,60 +263,70 @@ button {
 .cursor-blink { animation: blink 1s steps(1) infinite; }
 [data-motion='reduce'] *, [data-motion='reduce'] *::before { animation-duration: 0.001s !important; transition-duration: 0.001s !important; }
 
-/* shared control styles used across apps */
+@layer components {
+/* shared control styles used across apps: Windoes 12 system controls */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 32px;
+  height: 28px;
   padding: 0 14px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 550;
-  background: var(--surface-2);
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  background: linear-gradient(var(--btn-top), var(--btn-bot));
   color: var(--fg);
-  border: 1px solid var(--line);
-  transition: background 0.12s, transform 0.06s, opacity 0.12s;
+  border: 1px solid var(--btn-border);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: filter 0.1s, opacity 0.12s;
   white-space: nowrap;
 }
-.btn:hover { background: color-mix(in srgb, var(--surface-2) 80%, var(--fg) 8%); }
-.btn:active { transform: translateY(1px); }
-.btn:disabled { opacity: 0.45; pointer-events: none; }
-.btn-primary { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
-.btn-primary:hover { background: color-mix(in srgb, var(--accent) 88%, white 12%); }
-.btn-danger { background: #e5484d; color: #fff; border-color: transparent; }
-.btn-danger:hover { background: #ef5a5f; }
-.btn-ghost { background: transparent; border-color: transparent; }
-.btn-ghost:hover { background: var(--hover); }
-.btn-sm { height: 26px; padding: 0 10px; font-size: 12px; border-radius: 7px; }
+.btn:hover { filter: brightness(0.97); border-color: color-mix(in srgb, var(--accent) 45%, var(--btn-border)); }
+.btn:active { box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.18); filter: brightness(0.94); }
+.btn:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 1px; }
+.btn:disabled { opacity: 0.5; pointer-events: none; }
+.btn-primary {
+  background: linear-gradient(color-mix(in srgb, var(--accent) 78%, white 22%), var(--accent));
+  color: var(--accent-fg);
+  border-color: color-mix(in srgb, var(--accent) 72%, black 28%);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.btn-primary:hover { filter: brightness(1.06); border-color: color-mix(in srgb, var(--accent) 72%, black 28%); }
+.btn-danger { background: linear-gradient(#f0656a, #d63b41); color: #fff; border-color: #a92a2f; }
+.btn-danger:hover { filter: brightness(1.06); border-color: #a92a2f; }
+.btn-ghost { background: transparent; border-color: transparent; box-shadow: none; }
+.btn-ghost:hover { background: var(--hover); border-color: transparent; filter: none; }
+.btn-sm { height: 24px; padding: 0 10px; font-size: 11.5px; border-radius: 3px; }
 .input {
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 8px;
-  background: var(--surface);
-  border: 1px solid var(--line);
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 3px;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.07);
   color: var(--fg);
-  font-size: 13px;
+  font-size: 12px;
   outline: none;
   transition: border-color 0.12s, box-shadow 0.12s;
 }
-.input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-textarea.input { height: auto; padding: 8px 10px; }
+.input:focus { border-color: var(--accent); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.07), 0 0 0 2px var(--accent-soft); }
+textarea.input { height: auto; padding: 6px 8px; }
+select.input { padding-right: 4px; }
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 6px;
 }
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 3px;
+  font-size: 10.5px;
+  font-weight: 700;
   background: var(--surface-2);
   color: var(--muted);
 }
@@ -290,28 +334,36 @@ textarea.input { height: auto; padding: 8px 10px; }
   font-family: var(--font-mono);
   font-size: 11px;
   padding: 1px 6px;
-  border-radius: 5px;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: linear-gradient(var(--btn-top), var(--btn-bot));
+  border: 1px solid var(--btn-border);
+  box-shadow: 0 1px 0 var(--btn-border);
 }
 .side-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 32px;
+  gap: 9px;
+  height: 30px;
   padding: 0 10px;
-  border-radius: 8px;
-  font-size: 13px;
+  border-radius: 3px;
+  font-size: 12px;
   color: var(--fg);
 }
 .side-item:hover { background: var(--hover); }
-.side-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.side-item.active {
+  background: linear-gradient(color-mix(in srgb, var(--accent) 85%, white 15%), var(--accent));
+  color: var(--accent-fg);
+  font-weight: 400;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.side-item.active svg { color: inherit; }
 .toggle {
-  width: 38px;
-  height: 22px;
+  width: 36px;
+  height: 20px;
   border-radius: 999px;
   background: var(--surface-2);
-  border: 1px solid var(--line);
+  border: 1px solid var(--input-border);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15);
   position: relative;
   transition: background 0.15s;
   flex-shrink: 0;
@@ -321,30 +373,105 @@ textarea.input { height: auto; padding: 8px 10px; }
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  background: linear-gradient(#ffffff, #e3e7ec);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   transition: transform 0.15s;
 }
-.toggle.on { background: var(--accent); border-color: transparent; }
+.toggle.on { background: var(--accent); border-color: color-mix(in srgb, var(--accent) 72%, black 28%); }
 .toggle.on::after { transform: translateX(16px); }
 .progress {
-  height: 6px;
-  border-radius: 99px;
+  height: 8px;
+  border-radius: 3px;
   background: var(--surface-2);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15);
   overflow: hidden;
 }
 .progress > div {
   height: 100%;
-  border-radius: 99px;
-  background: var(--accent);
+  border-radius: 3px;
+  background: linear-gradient(color-mix(in srgb, var(--accent) 75%, white 25%), var(--accent));
   transition: width 0.3s;
+}
+/* taskbar buttons */
+.tb-btn {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  border-radius: 0;
+  transition: background 0.1s;
+}
+.tb-btn:hover { background: color-mix(in srgb, var(--taskbar-fg) 11%, transparent); }
+.tb-btn:active { background: color-mix(in srgb, var(--taskbar-fg) 6%, transparent); }
+.tb-btn.tb-on { background: color-mix(in srgb, var(--taskbar-fg) 15%, transparent); }
+/* toolbars and status bars inside app windows */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 4px 8px;
+  background: linear-gradient(var(--win-head), color-mix(in srgb, var(--win-head) 92%, black 8%));
+  border-bottom: 1px solid var(--line);
+}
+.statusbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 24px;
+  padding: 0 10px;
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--win-head);
+  border-top: 1px solid var(--line);
+}
 }
 .tnum { font-variant-numeric: tabular-nums; }
 
 /* in-game websites render inside the browser with their own styles; reset a few things */
-.site-root { user-select: text; color-scheme: light; background: #fff; color: #111; }
+.site-root { user-select: text; color-scheme: light; background: #fff; color: #111; font-family: var(--site-body, Arial, Helvetica, sans-serif); }
+/* inside a website, Tailwind's font helpers use that site's own typefaces, never the OS font */
+.site-root .font-sans { font-family: var(--site-body); }
+.site-root .font-serif, .site-root .display { font-family: var(--site-display); }
+.site-root .font-mono { font-family: var(--site-mono); }
+/* plain form fields inside websites look like the web, not like Windoes controls */
+@layer components {
+  .site-root .input { height: 36px; padding: 0 10px; border-radius: 6px; border: 1px solid rgba(0, 0, 0, 0.18); background: #fff; color: #111; box-shadow: none; font-size: 13.5px; }
+  .site-root .input:focus { border-color: rgba(0, 0, 0, 0.45); box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.06); }
+}
 .site-root select, .site-root input { color-scheme: light; }
 .site-root a { cursor: pointer; }
+
+/* Windoes 12 boot spinner: five dots chasing round a circle */
+.boot-dots { position: relative; width: 40px; height: 40px; }
+.boot-dots i { position: absolute; inset: 0; opacity: 0; animation: boot-orbit 2.6s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite; }
+.boot-dots i::before { content: ''; position: absolute; left: 50%; top: 0; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #fff; }
+.boot-dots i:nth-child(2) { animation-delay: 0.13s; }
+.boot-dots i:nth-child(3) { animation-delay: 0.26s; }
+.boot-dots i:nth-child(4) { animation-delay: 0.39s; }
+.boot-dots i:nth-child(5) { animation-delay: 0.52s; }
+@keyframes boot-orbit {
+  0% { transform: rotate(0deg); opacity: 1; }
+  70% { transform: rotate(720deg); opacity: 1; }
+  71%, 100% { transform: rotate(720deg); opacity: 0; }
+}
+
+/* Inside Windoes 12 windows, corners are tighter than on the web. Web pages keep their own radii. */
+[data-win], .os-ui {
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
+  --radius-3xl: 10px;
+}
+[data-win] .site-root {
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
+}

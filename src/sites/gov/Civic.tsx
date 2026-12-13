@@ -17,6 +17,7 @@ import { useOS } from '../../store/os';
 import { canFound, foundCompany, REGISTRATION_FEE } from '../../engine/business';
 import { PATH_NAMES } from '../../config/skills';
 import type { CareerPath } from '../../engine/types';
+import { Logos } from '../logos';
 
 const N = '#1e3a8a';
 const GOLD = '#b45309';
@@ -48,11 +49,11 @@ export function CivicSite(p: SiteProps) {
   else page = <NotFound go={go} home="/" brand="the Civic Portal" color={N} />;
   const svc = SERVICES.find((s) => s.to === path);
   return (
-    <div className="min-h-full bg-[#f3f4f6] text-[#111827]" style={{ fontFamily: '"Source Sans Pro", "Segoe UI", system-ui, sans-serif' }}>
+    <div className="min-h-full bg-[#f3f4f6] text-[#111827]" style={{ fontFamily: 'var(--site-body)' }}>
       <div className="bg-[#111827] px-5 py-1 text-[11px] text-white/70">An official service of the City of Port Halden</div>
       <header style={{ background: N }} className="text-white">
         <div className="mx-auto flex max-w-[1000px] items-center gap-3 px-5 py-4">
-          <A to="/" go={go} className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#fbbf24]"><Landmark size={20} color="#fbbf24" /></span><span><span className="block text-[20px] font-bold leading-none">Civic Portal</span><span className="text-[11.5px] opacity-75">City of Port Halden</span></span></A>
+          <A to="/" go={go} className="flex items-center"><Logos.civic /></A>
           <div className="ml-auto text-[12.5px] opacity-80">Signed in as {g.character.name} · ID PH-{String(g.seed % 1000000).padStart(6, '0')}</div>
         </div>
       </header>

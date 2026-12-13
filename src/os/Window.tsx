@@ -1,8 +1,7 @@
 import { useRef, type ReactNode, type PointerEvent as RPE } from 'react';
-import { Minus, Square, X, Copy } from 'lucide-react';
-import { useOS, PANEL_H, type Win } from '../store/os';
+import { useOS, PANEL_H, TASKBAR_H, type Win } from '../store/os';
 import { appRegistry } from '../apps/registry';
-import { AppIcon } from '../ui/AppIcon';
+import { Glossy } from '../ui/icons';
 
 type Edge = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
 const MIN_W = 360;
@@ -11,9 +10,10 @@ const MIN_H = 240;
 export function windowRect(w: Win) {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  if (w.max) return { x: 0, y: PANEL_H, w: vw, h: vh - PANEL_H };
-  if (w.snap === 'left') return { x: 0, y: PANEL_H, w: Math.floor(vw / 2), h: vh - PANEL_H };
-  if (w.snap === 'right') return { x: Math.floor(vw / 2), y: PANEL_H, w: Math.ceil(vw / 2), h: vh - PANEL_H };
+  const fullH = vh - PANEL_H - TASKBAR_H;
+  if (w.max) return { x: 0, y: PANEL_H, w: vw, h: fullH };
+  if (w.snap === 'left') return { x: 0, y: PANEL_H, w: Math.floor(vw / 2), h: fullH };
+  if (w.snap === 'right') return { x: Math.floor(vw / 2), y: PANEL_H, w: Math.ceil(vw / 2), h: fullH };
   return { x: w.x, y: w.y, w: w.w, h: w.h };
 }
 
@@ -69,7 +69,7 @@ export function Window({ win, children, overviewTransform, onOverviewClick }: { 
       const dx = ev.clientX - startX;
       const dy = ev.clientY - startY;
       const nx = Math.min(window.innerWidth - 80, Math.max(-base.w + 80, base.x + dx));
-      const ny = Math.min(window.innerHeight - 40, Math.max(PANEL_H, base.y + dy));
+      const ny = Math.min(window.innerHeight - TASKBAR_H - 32, Math.max(PANEL_H, base.y + dy));
       if (preview) {
         os.getState().update(win.id, { x: nx, y: ny, prev: { x: nx, y: ny, w: base.w, h: base.h } });
         os.getState().snapTo(win.id, preview);
@@ -94,7 +94,7 @@ export function Window({ win, children, overviewTransform, onOverviewClick }: { 
       const dy = ev.clientY - sy;
       let { x, y, w, h } = b;
       if (edge.includes('e')) w = Math.max(MIN_W, b.w + dx);
-      if (edge.includes('s')) h = Math.max(MIN_H, b.h + dy);
+      if (edge.includes('s')) h = Math.max(MIN_H, Math.min(window.innerHeight - TASKBAR_H - b.y, b.h + dy));
       if (edge.includes('w')) { w = Math.max(MIN_W, b.w - dx); x = b.x + (b.w - w); }
       if (edge.includes('n')) { h = Math.max(MIN_H, b.h - dy); y = Math.max(PANEL_H, b.y + (b.h - h)); if (y === PANEL_H) h = b.y + b.h - PANEL_H; }
       return { x, y, w, h };
@@ -129,20 +129,21 @@ export function Window({ win, children, overviewTransform, onOverviewClick }: { 
   return (
     <div
       ref={ref}
-      className={`absolute flex flex-col overflow-hidden anim-win ${tiled ? '' : 'rounded-[12px]'} ${overviewTransform ? 'cursor-pointer' : ''}`}
+      data-win={win.app}
+      className={`absolute flex flex-col overflow-hidden anim-win ${overviewTransform ? 'cursor-pointer' : ''}`}
       style={{
         left: r.x,
         top: r.y,
         width: r.w,
         height: r.h,
         zIndex: win.z,
+        borderRadius: tiled ? 0 : 'var(--win-radius)',
         background: 'var(--win-bg)',
-        border: tiled ? 'none' : '1px solid var(--line)',
-        boxShadow: focused ? 'var(--shadow)' : '0 8px 24px rgba(0,0,0,0.25)',
+        border: tiled ? 'none' : `1px solid ${focused ? 'color-mix(in srgb, var(--fg) 26%, transparent)' : 'var(--line)'}`,
+        boxShadow: tiled ? 'none' : focused ? '0 12px 38px rgba(0,0,0,0.38), 0 2px 6px rgba(0,0,0,0.25)' : '0 6px 18px rgba(0,0,0,0.22)',
         transform: overviewTransform,
         transformOrigin: '0 0',
         transition: overviewTransform !== undefined ? 'transform 0.25s cubic-bezier(0.2,0.8,0.2,1)' : 'box-shadow 0.15s',
-        filter: focused || overviewTransform ? undefined : 'saturate(0.92)',
       }}
       onPointerDownCapture={() => { if (!overviewTransform && !focused) os.getState().focusWin(win.id); }}
       onClickCapture={(e) => {
@@ -154,19 +155,35 @@ export function Window({ win, children, overviewTransform, onOverviewClick }: { 
       }}
     >
       <div
-        className="flex h-[40px] shrink-0 items-center gap-2 border-b border-line px-2"
-        style={{ background: 'var(--win-head)' }}
+        className="flex h-[32px] shrink-0 items-center border-b"
+        style={{
+          background: focused ? 'linear-gradient(var(--win-head), color-mix(in srgb, var(--win-head) 90%, black 10%))' : 'var(--win-head)',
+          borderColor: 'var(--line)',
+        }}
         onPointerDown={startDrag}
         onDoubleClick={(e) => { if (!(e.target as HTMLElement).closest('button')) os.getState().toggleMax(win.id); }}
       >
-        <div className="flex min-w-0 flex-1 items-center gap-2 pl-1">
-          {app && <AppIcon icon={app.icon} colors={app.colors} size={18} />}
-          <div className={`truncate text-[13px] font-semibold ${focused ? 'text-fg' : 'text-muted'}`}>{win.title}</div>
+        <div className="flex min-w-0 flex-1 items-center gap-2 pl-2.5">
+          {app && <Glossy name={app.glyph} size={16} />}
+          <div className={`truncate text-[12px] ${focused ? 'text-fg' : 'text-muted'}`}>{win.title}</div>
         </div>
-        <div className="flex items-center gap-1.5" data-nodrag>
-          <WinBtn label="Minimize" onClick={() => os.getState().minimize(win.id)}><Minus size={13} strokeWidth={2.4} /></WinBtn>
-          <WinBtn label={tiled ? 'Restore' : 'Maximize'} onClick={() => os.getState().toggleMax(win.id)}>{tiled ? <Copy size={11} strokeWidth={2.4} /> : <Square size={10.5} strokeWidth={2.6} />}</WinBtn>
-          <WinBtn label="Close" danger onClick={() => os.getState().close(win.id)}><X size={14} strokeWidth={2.4} /></WinBtn>
+        <div className="flex h-full items-stretch" data-nodrag>
+          <WinBtn label="Minimize" onClick={() => os.getState().minimize(win.id)}>
+            <path d="M1 5.5h9" />
+          </WinBtn>
+          <WinBtn label={tiled ? 'Restore' : 'Maximize'} onClick={() => os.getState().toggleMax(win.id)}>
+            {tiled ? (
+              <>
+                <rect x="1" y="3" width="7" height="7" />
+                <path d="M3 3V1h7v7H8" />
+              </>
+            ) : (
+              <rect x="1" y="1" width="9" height="9" />
+            )}
+          </WinBtn>
+          <WinBtn label="Close" danger onClick={() => os.getState().close(win.id)}>
+            <path d="M1 1l9 9M10 1l-9 9" />
+          </WinBtn>
         </div>
       </div>
       <div className={`relative min-h-0 flex-1 overflow-hidden text-fg ${overviewTransform ? 'pointer-events-none' : ''}`}>{children}</div>
@@ -181,9 +198,9 @@ function WinBtn({ children, onClick, label, danger }: { children: ReactNode; onC
       aria-label={label}
       title={label}
       onClick={(e) => { e.stopPropagation(); onClick(); }}
-      className={`flex h-[24px] w-[24px] items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--fg)_9%,transparent)] text-fg transition ${danger ? 'hover:bg-[#e5484d] hover:text-white' : 'hover:bg-[color-mix(in_srgb,var(--fg)_18%,transparent)]'}`}
+      className={`flex w-[44px] items-center justify-center text-fg transition-colors ${danger ? 'hover:bg-[#d9363e] hover:text-white active:bg-[#b52a31]' : 'hover:bg-[color-mix(in_srgb,var(--fg)_10%,transparent)] active:bg-[color-mix(in_srgb,var(--fg)_18%,transparent)]'}`}
     >
-      {children}
+      <svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" strokeWidth="1.1" shapeRendering="crispEdges">{children}</svg>
     </button>
   );
 }

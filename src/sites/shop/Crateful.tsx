@@ -11,6 +11,8 @@ import { seeded } from '../../engine/rng';
 import { primary } from '../../engine/bank';
 import { sfx } from '../../os/sound';
 import { ReadMarker } from '../banks/Harborline';
+import { Logos } from '../logos';
+import { photo } from '../../assets/photos';
 
 const C = '#e8590c';
 const INK = '#1f2a37';
@@ -29,10 +31,13 @@ const ICON: Record<string, typeof Package> = {
   eq_headset: Headphones, eq_webcam: ImageIcon, eq_toolkit: Wrench, eq_tablet: PenTool, eq_stethoscope: Stethoscope, eq_calc: Calculator, eq_bike: Bike,
   dc_plant: Sprout, dc_lamp: Lamp, dc_desk: Armchair, dc_chair: Armchair, dc_poster: ImageIcon, dc_shelf: BookOpen, dc_speaker: Speaker, dc_monitor: Monitor, dc_coffee: Coffee,
 };
+const DEPT_PIC: Record<string, string> = { clothing: 'cl_suit', computers: 'pc_mid', parts: 'pt_gpu', gear: 'eq_headset', home: 'dc_desk' };
 const TINT: Record<string, string> = { clothing: '#fde2cf', computer: '#dbe8ff', part: '#e3e0ff', equipment: '#d9f3e6', decor: '#fbe4ef', furniture: '#f3ead9', electronics: '#e0f0f7' };
 
 function ProductArt({ c, size = 120 }: { c: CatalogItem; size?: number }) {
   const Icon = ICON[c.id] ?? Package;
+  const src = photo(c.id);
+  if (src) return <div className="overflow-hidden rounded-xl bg-[#f1efeb]" style={{ height: size }}><img src={src} alt={c.name} loading="lazy" className="h-full w-full object-cover" /></div>;
   return (
     <div className="flex items-center justify-center rounded-xl" style={{ background: TINT[c.category] ?? '#eee', height: size }}>
       <Icon size={size * 0.42} strokeWidth={1.4} color={INK} />
@@ -63,10 +68,10 @@ export function CratefulSite(p: SiteProps) {
   else page = <NotFound go={go} home="/" brand="Crateful" color={C} />;
   const active = g.deliveries.filter((d) => d.seller === 'Crateful' && ['ordered', 'shipped', 'out'].includes(d.status)).length;
   return (
-    <div className="min-h-full bg-[#f7f5f2] text-[#1f2a37]" style={{ fontFamily: '"Segoe UI", system-ui, sans-serif' }}>
+    <div className="min-h-full bg-[#f7f5f2] text-[#1f2a37]" style={{ fontFamily: 'var(--site-body)' }}>
       <header className="bg-[#1f2a37] text-white">
         <div className="mx-auto flex max-w-[1080px] items-center gap-5 px-5 py-3">
-          <A to="/" go={go} className="flex items-center gap-2 text-[22px] font-extrabold tracking-tight"><span className="flex h-8 w-8 items-center justify-center rounded-md" style={{ background: C }}><Package size={18} /></span>crateful</A>
+          <A to="/" go={go} className="flex items-center"><Logos.crateful /></A>
           <form className="flex flex-1 overflow-hidden rounded-md bg-white" onSubmit={(e) => { e.preventDefault(); go('/search?q=' + encodeURIComponent(q)); }}>
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search suits, laptops, desks…" className="flex-1 px-3 py-2 text-[13.5px] text-black outline-none" />
             <button className="px-4" style={{ background: C }} aria-label="Search"><Search size={17} /></button>
@@ -107,22 +112,30 @@ function Home({ g, go }: { g: GameState; go: (u: string) => void }) {
   const picks = ['cl_smart', 'pc_refurb', 'eq_headset', 'dc_plant', 'pt_ram', 'eq_webcam', 'dc_desk', 'cl_suit'].map((id) => CATALOG_BY_ID[id]);
   return (
     <div className="mx-auto max-w-[1080px] px-5 py-6">
-      <div className="flex items-center justify-between overflow-hidden rounded-2xl px-8 py-8 text-white" style={{ background: `linear-gradient(110deg, ${C}, #f08c00)` }}>
+      <div className="flex min-h-[230px] items-center justify-between gap-6 overflow-hidden rounded-2xl px-8 py-7 text-white" style={{ background: `linear-gradient(110deg, ${C}, #f08c00)` }}>
         <div>
           <div className="text-[13px] font-bold uppercase tracking-wider opacity-85">Interview season</div>
-          <div className="mt-1 text-[32px] font-extrabold leading-tight">Look the part.<br />Get the part.</div>
+          <div className="display mt-1 text-[34px] font-extrabold leading-tight">Look the part.<br />Get the part.</div>
           <div className="mt-2 max-w-[420px] text-[14px] opacity-90">Higher-level roles expect sharper outfits. A smart casual outfit is enough for most first jobs.</div>
           <button onClick={() => go('/dept/clothing')} className="mt-4 rounded-md bg-white px-4 py-2 text-[13.5px] font-bold" style={{ color: C }}>Shop workwear</button>
         </div>
-        <Shirt size={150} strokeWidth={1} className="opacity-30" />
+        <div className="flex shrink-0 gap-3">
+          {(['cl_suit', 'cl_smart', 'cl_exec'] as const).map((id, i) => (
+            <A key={id} to={'/product/' + id} go={go} className="block w-[150px] rounded-xl bg-white p-2 text-[#1f2a37] shadow-lg" style={{ transform: `rotate(${[-3, 1.5, -1][i]}deg) translateY(${[6, -6, 4][i]}px)` }}>
+              <img src={photo(id)} alt="" className="h-[130px] w-full rounded-lg object-cover" />
+              <div className="mt-1.5 truncate text-[12px] font-semibold">{CATALOG_BY_ID[id].name}</div>
+              <div className="text-[13px] font-bold" style={{ color: C }}>${CATALOG_BY_ID[id].price}</div>
+            </A>
+          ))}
+        </div>
       </div>
       <h2 className="mb-3 mt-7 text-[18px] font-bold">Shop by department</h2>
       <div className="grid grid-cols-5 gap-3">
         {DEPTS.map((d) => (
-          <A key={d.id} to={'/dept/' + d.id} go={go} className="rounded-xl bg-white p-4 shadow-sm hover:shadow-md">
-            <d.icon size={26} color={C} />
-            <div className="mt-2 text-[14px] font-bold">{d.name}</div>
-            <div className="text-[12px] text-black/55">{d.blurb}</div>
+          <A key={d.id} to={'/dept/' + d.id} go={go} className="overflow-hidden rounded-xl bg-white shadow-sm hover:shadow-md">
+            <div className="h-[96px] bg-[#f1efeb]" style={{ background: `url(${photo(DEPT_PIC[d.id])}) center/cover` }} />
+            <div className="p-3 pt-2.5"><div className="flex items-center gap-1.5 text-[14px] font-bold"><d.icon size={15} color={C} />{d.name}</div>
+            <div className="text-[12px] text-black/55">{d.blurb}</div></div>
           </A>
         ))}
       </div>
@@ -298,7 +311,7 @@ function Support({ g, go }: { g: GameState; go: (u: string) => void }) {
     ['When will my order arrive?', 'Every order arrives in 1 to 3 days. Track it under Orders.'],
     ['Can I return something?', 'Items you no longer want can be resold on Swapyard. Crateful refunds wrong or missing deliveries in full.'],
     ['Do clothes help in interviews?', 'Yes. Each job has a dress level. Being underdressed costs interview points.'],
-    ['How do PC parts work?', 'Parts add to the computer you own. Your computer tier is shown in System Monitor and Settings › About.'],
+    ['How do PC parts work?', 'Parts add to the computer you own. Your computer tier is shown in System Monitor and Control Panel › About.'],
   ];
   return (
     <div className="mx-auto max-w-[860px] px-5 py-6">

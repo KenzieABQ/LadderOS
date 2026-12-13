@@ -268,7 +268,7 @@ function Reader({ m, g, narrow, onBack, onMove, onReply }: { m: Mail; g: GameSta
         <div className="mb-4 flex items-center gap-3">
           <Avatar name={m.from === 'me' ? 'Me' : m.fromName} color={color(m.from)} size={38} />
           <div className="min-w-0 flex-1">
-            <div className="text-[13.5px] font-semibold">{m.from === 'me' ? 'Me' : m.fromName} <span className="font-normal text-muted">&lt;{m.from === 'me' ? 'me@ladderos.org' : m.from}&gt;</span></div>
+            <div className="text-[13.5px] font-semibold">{m.from === 'me' ? 'Me' : m.fromName} <span className="font-normal text-muted">&lt;{m.from === 'me' ? 'me@windoesmail.com' : m.from}&gt;</span></div>
             <div className="text-[12px] text-muted">{m.from === 'me' ? `to ${m.meta?.to ?? 'recipient'}` : 'to me'} · {fmtDate(m.day, true)}, {fmtTime(m.minute, g.settings.clock24)}</div>
           </div>
         </div>

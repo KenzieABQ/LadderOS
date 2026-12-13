@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Palette, Volume2, Clock, Gamepad2, ShieldCheck, Gauge, HardDrive, Accessibility, Info, Lock, Check, Download, Upload, Save, Sparkles, Copy, ClipboardPaste } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Search, Lock, Check, Download, Upload, Save, Sparkles, Copy, ClipboardPaste } from 'lucide-react';
 import { storagePersistent } from '../../store/storage';
 import { hostDownloads } from '../../os/hostDownloads';
 import type { Win } from '../../store/os';
@@ -11,6 +11,7 @@ import { cleanComputer, computerSpeed } from '../../engine/shop';
 import { DIFFICULTY } from '../../config/economy';
 import { money } from '../../engine/calendar';
 import { sfx } from '../../os/sound';
+import { Glossy, type IconName } from '../../ui/icons';
 
 export const THEMES: { id: string; name: string; colors: [string, string, string]; flag?: string; unlock?: string }[] = [
   { id: 'graphite', name: 'Graphite', colors: ['#17181d', '#22242b', '#e8e9ee'] },
@@ -30,18 +31,20 @@ const ACCENTS = [
   { id: 'green', c: '#38b867' },
 ];
 
-type Section = 'appearance' | 'sound' | 'time' | 'gameplay' | 'privacy' | 'performance' | 'saves' | 'accessibility' | 'about';
-const SECTIONS: { id: Section; name: string; icon: typeof Palette }[] = [
-  { id: 'appearance', name: 'Appearance', icon: Palette },
-  { id: 'sound', name: 'Sound', icon: Volume2 },
-  { id: 'time', name: 'Date & Time', icon: Clock },
-  { id: 'gameplay', name: 'Gameplay', icon: Gamepad2 },
-  { id: 'privacy', name: 'Privacy & Gambling', icon: ShieldCheck },
-  { id: 'performance', name: 'Performance', icon: Gauge },
-  { id: 'saves', name: 'Saves', icon: HardDrive },
-  { id: 'accessibility', name: 'Accessibility', icon: Accessibility },
-  { id: 'about', name: 'About', icon: Info },
+type Section = 'home' | 'appearance' | 'sound' | 'time' | 'gameplay' | 'privacy' | 'performance' | 'saves' | 'accessibility' | 'about';
+type SectionDef = { id: Exclude<Section, 'home'>; name: string; glyph: IconName; desc: string; group: 'Personalisation' | 'System' | 'Game' };
+const SECTIONS: SectionDef[] = [
+  { id: 'appearance', name: 'Appearance', glyph: 'appearance', desc: 'Theme, accent colour and wallpaper', group: 'Personalisation' },
+  { id: 'sound', name: 'Sound', glyph: 'sound', desc: 'Volume and system sounds', group: 'Personalisation' },
+  { id: 'accessibility', name: 'Accessibility', glyph: 'accessibility', desc: 'Motion, text and shortcuts', group: 'Personalisation' },
+  { id: 'time', name: 'Date & Time', glyph: 'clock', desc: 'Clock format and game speed', group: 'System' },
+  { id: 'performance', name: 'Performance', glyph: 'performance', desc: 'Computer speed, junk files and malware', group: 'System' },
+  { id: 'saves', name: 'Saves & Backup', glyph: 'storage', desc: 'Save now, export and import', group: 'System' },
+  { id: 'about', name: 'System Info', glyph: 'info', desc: 'Windoes edition and your hardware', group: 'System' },
+  { id: 'gameplay', name: 'Gameplay', glyph: 'gamepad', desc: 'Autopilot, tutorial and difficulty', group: 'Game' },
+  { id: 'privacy', name: 'Privacy & Gambling', glyph: 'privacy', desc: 'Hide casinos, ads and promo mail', group: 'Game' },
 ];
+const GROUPS: SectionDef['group'][] = ['Personalisation', 'System', 'Game'];
 
 function Row({ title, desc, children }: { title: string; desc?: ReactNode; children: ReactNode }) {
   return (
@@ -64,31 +67,101 @@ function Group({ title, children }: { title?: string; children: ReactNode }) {
 }
 
 export function SettingsApp({ win }: { win: Win }) {
-  const [sec, setSec] = useState<Section>((win.arg as Section) || 'appearance');
-  useEffect(() => { if (win.arg && SECTIONS.some((s) => s.id === win.arg)) setSec(win.arg as Section); }, [win.arg, win.argSeq]);
+  const valid = (a: unknown): a is Section => typeof a === 'string' && SECTIONS.some((x) => x.id === a);
+  const [sec, setSec] = useState<Section>(valid(win.arg) ? win.arg : 'home');
+  const [q, setQ] = useState('');
+  useEffect(() => { if (valid(win.arg)) setSec(win.arg); }, [win.arg, win.argSeq]);
   const narrow = win.w < 700 && !win.max;
+  const cur = SECTIONS.find((x) => x.id === sec);
+  const open = (id: Section) => { setSec(id); setQ(''); sfx('click'); };
   return (
-    <div className="flex h-full bg-base">
-      <div className={`${narrow ? 'w-[56px]' : 'w-[210px]'} shrink-0 overflow-y-auto border-r border-line bg-surface/50 p-2`}>
-        {SECTIONS.map((s) => (
-          <button key={s.id} title={s.name} className={`side-item w-full ${sec === s.id ? 'active' : ''}`} onClick={() => setSec(s.id)}>
-            <s.icon size={16} />
-            {!narrow && s.name}
-          </button>
-        ))}
+    <div className="flex h-full flex-col bg-base">
+      <div className="toolbar">
+        <button className="btn btn-ghost btn-sm !px-1.5" disabled={sec === 'home'} onClick={() => open('home')} title="Back to Control Panel"><ArrowLeft size={15} /></button>
+        <div className="flex min-w-0 items-center gap-1.5 text-[12px]">
+          <button className="text-muted hover:text-fg hover:underline" onClick={() => open('home')}>Control Panel</button>
+          {cur && <><ChevronRight size={12} className="text-muted" /><span className="truncate font-semibold">{cur.name}</span></>}
+        </div>
+        <div className="relative ml-auto w-[210px]">
+          <Search size={13} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-muted" />
+          <input className="input w-full !pl-7" placeholder="Search Control Panel" value={q} onChange={(e) => { setQ(e.target.value); if (e.target.value) setSec('home'); }} />
+        </div>
       </div>
-      <div className="min-w-0 flex-1 overflow-y-auto px-7 py-5">
-        <h1 className="mb-4 text-[22px] font-semibold">{SECTIONS.find((s) => s.id === sec)!.name}</h1>
-        {sec === 'appearance' && <AppearanceSection />}
-        {sec === 'sound' && <SoundSection />}
-        {sec === 'time' && <TimeSection />}
-        {sec === 'gameplay' && <GameplaySection />}
-        {sec === 'privacy' && <PrivacySection />}
-        {sec === 'performance' && <PerformanceSection />}
-        {sec === 'saves' && <SavesSection />}
-        {sec === 'accessibility' && <AccessSection />}
-        {sec === 'about' && <AboutSection />}
+      {sec === 'home' || !cur ? (
+        <CPHome q={q} open={open} />
+      ) : (
+        <div className="flex min-h-0 flex-1">
+          <div className={`${narrow ? 'w-[52px]' : 'w-[200px]'} shrink-0 overflow-y-auto border-r border-line bg-surface p-1.5`}>
+            {GROUPS.map((g) => (
+              <div key={g} className="mb-1.5">
+                {!narrow && <div className="px-2 pb-0.5 pt-1.5 text-[10.5px] font-bold uppercase tracking-wide text-muted">{g}</div>}
+                {SECTIONS.filter((x) => x.group === g).map((x) => (
+                  <button key={x.id} title={x.name} className={`side-item w-full ${sec === x.id ? 'active' : ''}`} onClick={() => open(x.id)}>
+                    <Glossy name={x.glyph} size={18} />
+                    {!narrow && <span className="truncate">{x.name}</span>}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
+          <div className="min-w-0 flex-1 overflow-y-auto px-6 py-5">
+            <div className="mb-4 flex items-center gap-3">
+              <Glossy name={cur.glyph} size={36} />
+              <div>
+                <h1 className="text-[18px] font-bold leading-tight">{cur.name}</h1>
+                <div className="text-[12px] text-muted">{cur.desc}</div>
+              </div>
+            </div>
+            {sec === 'appearance' && <AppearanceSection />}
+            {sec === 'sound' && <SoundSection />}
+            {sec === 'time' && <TimeSection />}
+            {sec === 'gameplay' && <GameplaySection />}
+            {sec === 'privacy' && <PrivacySection />}
+            {sec === 'performance' && <PerformanceSection />}
+            {sec === 'saves' && <SavesSection />}
+            {sec === 'accessibility' && <AccessSection />}
+            {sec === 'about' && <AboutSection />}
+          </div>
+        </div>
+      )}
+      <div className="statusbar">
+        <span>{cur ? cur.name : `${SECTIONS.length} items`}</span>
+        <span className="ml-auto">Changes apply right away</span>
       </div>
+    </div>
+  );
+}
+
+function CPHome({ q, open }: { q: string; open: (id: Section) => void }) {
+  const t = q.trim().toLowerCase();
+  const match = (x: SectionDef) => !t || (x.name + ' ' + x.desc + ' ' + x.group).toLowerCase().includes(t);
+  const any = SECTIONS.some(match);
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+      {!any && <div className="py-16 text-center text-[13px] text-muted">Nothing in Control Panel matches “{q.trim()}”.</div>}
+      {GROUPS.map((g) => {
+        const items = SECTIONS.filter((x) => x.group === g && match(x));
+        if (!items.length) return null;
+        return (
+          <div key={g} className="mb-5">
+            <div className="mb-2 flex items-center gap-2 text-[12.5px] font-bold">
+              {g}
+              <div className="h-px flex-1 bg-line" />
+            </div>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-1">
+              {items.map((x) => (
+                <button key={x.id} onClick={() => open(x.id)} className="flex items-center gap-3 rounded-[4px] border border-transparent p-2.5 text-left hover:border-accent/40 hover:bg-hover">
+                  <Glossy name={x.glyph} size={44} />
+                  <div className="min-w-0">
+                    <div className="text-[13px] font-bold">{x.name}</div>
+                    <div className="text-[11.5px] leading-snug text-muted">{x.desc}</div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -396,7 +469,7 @@ function AboutSection() {
       <div className="mb-5 flex items-center gap-4">
         <div className="grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-[#8b6cff] to-[#4a8bff] text-[28px] font-bold text-white">L</div>
         <div>
-          <div className="text-[18px] font-semibold">Ladder OS 4.2 "Rung"</div>
+          <div className="text-[18px] font-semibold">Windoes 12 Home</div>
           <div className="text-[12.5px] text-muted">The desktop of Ladderbound, a career and money simulator.</div>
         </div>
       </div>

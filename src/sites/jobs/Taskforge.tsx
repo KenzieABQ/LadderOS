@@ -10,6 +10,7 @@ import { takeContract, workContract } from '../../engine/work';
 import { company } from '../../engine/jobs';
 import { fmtDate } from '../../engine/calendar';
 import { sfx } from '../../os/sound';
+import { Logos } from '../logos';
 
 const LIME = '#a3e635';
 const INK = '#0f172a';
@@ -26,9 +27,9 @@ export function TaskforgeSite(p: SiteProps) {
   else page = <NotFound go={go} home="/" brand="Taskforge" color={INK} />;
   const active = g.contracts.filter((c) => c.status === 'active').length;
   return (
-    <div className="min-h-full bg-[#f1f5f9] text-[#0f172a]">
+    <div className="min-h-full bg-[#f1f5f9] text-[#0f172a]" style={{ fontFamily: 'var(--site-body)' }}>
       <header className="flex items-center gap-6 px-8 py-3.5" style={{ background: INK }}>
-        <A to="/" go={go} className="flex items-center gap-2 text-[19px] font-bold tracking-tight text-white"><span className="flex h-7 w-7 items-center justify-center rounded-md" style={{ background: LIME, color: INK }}><Hammer size={16} /></span> taskforge</A>
+        <A to="/" go={go} className="flex items-center"><Logos.taskforge /></A>
         <nav className="flex gap-5 text-[13.5px] text-white/75">
           <A to="/" go={go} className={path === '/' ? 'text-white' : 'hover:text-white'}>Find work</A>
           <A to="/my" go={go} className={path === '/my' ? 'text-white' : 'hover:text-white'}>My contracts {active > 0 && <span className="ml-1 rounded px-1.5 text-[11px] font-bold" style={{ background: LIME, color: INK }}>{active}</span>}</A>

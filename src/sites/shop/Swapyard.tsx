@@ -13,6 +13,8 @@ import { seeded } from '../../engine/rng';
 import { primary } from '../../engine/bank';
 import { sfx } from '../../os/sound';
 import { ReadMarker } from '../banks/Harborline';
+import { Logos } from '../logos';
+import { photo } from '../../assets/photos';
 
 const C = '#0f766e';
 const Y = '#facc15';
@@ -22,9 +24,25 @@ const FAM_ICON: Record<string, typeof Camera> = {
 };
 const HUE: Record<string, string> = { 'Vintage camera': '#fde68a', 'Retro console': '#c7d2fe', 'Vinyl record': '#fbcfe8', 'Designer lamp': '#fed7aa', 'Trading card lot': '#bbf7d0', 'Mechanical watch': '#e5e7eb', 'Road bike': '#bae6fd', Synthesizer: '#ddd6fe', 'First-edition novel': '#fef3c7', 'Mid-century chair': '#d9f99d' };
 
+const FAM_PHOTO: Record<string, string> = {
+  'Vintage camera': 'col_camera', 'Retro console': 'col_console', 'Designer lamp': 'col_lamp', 'Mechanical watch': 'col_watch',
+  'Road bike': 'col_bike', Synthesizer: 'col_synth', 'First-edition novel': 'col_novel', 'Mid-century chair': 'col_chair',
+};
+
 function Art({ l, size = 120 }: { l: Pick<MarketListing, 'family' | 'id'>; size?: number }) {
   const Icon = FAM_ICON[l.family] ?? Laptop;
   const r = seeded('sy-art', l.id);
+  const src = FAM_PHOTO[l.family] ? photo(FAM_PHOTO[l.family]) : undefined;
+  if (src) {
+    // Second-hand listings are shot by their sellers: each one is framed, lit and warmed a little differently.
+    const fx = r.int(20, 80), fy = r.int(25, 75), zoom = 1 + r.int(0, 30) / 100;
+    const filter = `brightness(${0.92 + r.int(0, 14) / 100}) saturate(${0.85 + r.int(0, 30) / 100}) sepia(${r.int(0, 18) / 100})`;
+    return (
+      <div className="relative overflow-hidden rounded-lg bg-[#e2e8f0]" style={{ height: size }}>
+        <img src={src} alt={l.family} loading="lazy" className="h-full w-full object-cover" style={{ objectPosition: `${fx}% ${fy}%`, transform: `scale(${zoom}) rotate(${r.int(-2, 2)}deg)`, filter }} />
+      </div>
+    );
+  }
   return (
     <div className="relative flex items-center justify-center overflow-hidden rounded-lg" style={{ background: HUE[l.family] ?? '#e2e8f0', height: size }}>
       <div className="absolute rounded-full bg-white/40" style={{ width: size * 0.9, height: size * 0.9, left: r.int(-20, 40), top: r.int(-30, 20) }} />
@@ -56,10 +74,10 @@ export function SwapyardSite(p: SiteProps) {
   else if (path === '/terms') page = <Terms />;
   else page = <NotFound go={go} home="/" brand="Swapyard" color={C} />;
   return (
-    <div className="min-h-full bg-[#f1f5f4] text-[#0b1f1c]" style={{ fontFamily: 'Verdana, system-ui, sans-serif' }}>
+    <div className="min-h-full bg-[#f1f5f4] text-[#0b1f1c]" style={{ fontFamily: 'var(--site-body)' }}>
       <header className="border-b-4" style={{ background: C, borderColor: Y }}>
         <div className="mx-auto flex max-w-[1080px] items-center gap-5 px-5 py-3 text-white">
-          <A to="/" go={go} className="flex items-center gap-1.5 text-[21px] font-bold"><Repeat size={22} color={Y} /> swapyard</A>
+          <A to="/" go={go} className="flex items-center"><Logos.swapyard /></A>
           <form className="flex flex-1 overflow-hidden rounded-full bg-white" onSubmit={(e) => { e.preventDefault(); go('/?q=' + encodeURIComponent(q)); }}>
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search second-hand finds" className="flex-1 px-4 py-2 text-[13px] text-black outline-none" />
             <button className="px-4 text-[#0f766e]" aria-label="Search"><Search size={17} /></button>

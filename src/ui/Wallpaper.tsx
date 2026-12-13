@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { seeded } from '../engine/rng';
 
 export const WALLPAPERS: { id: string; name: string; unlock?: string; flag?: string }[] = [
+  { id: 'glasswave', name: 'Glasswave' },
   { id: 'dunes', name: 'Dunes' },
   { id: 'paper', name: 'Paper Ladder' },
   { id: 'mono', name: 'Slate' },
@@ -55,9 +56,80 @@ function Skyline() {
   );
 }
 
+
+type Pt = [number, number];
+type Curve = [Pt, Pt, Pt, Pt];
+const mix = (a: Curve, b: Curve, t: number) => a.map((p, i) => [p[0] + (b[i][0] - p[0]) * t, p[1] + (b[i][1] - p[1]) * t] as Pt) as Curve;
+const cd = (c: Curve) => `M${c[0][0].toFixed(1)} ${c[0][1].toFixed(1)} C${c[1][0].toFixed(1)} ${c[1][1].toFixed(1)} ${c[2][0].toFixed(1)} ${c[2][1].toFixed(1)} ${c[3][0].toFixed(1)} ${c[3][1].toFixed(1)}`;
+
+/** A twisted ribbon drawn as many fine threads between two curves. */
+function Silk({ a, b, n, stroke, op, width = 1.1 }: { a: Curve; b: Curve; n: number; stroke: string; op: number; width?: number }) {
+  const paths = useMemo(() => Array.from({ length: n }, (_, i) => cd(mix(a, b, i / (n - 1)))), [a, b, n]);
+  return (
+    <g fill="none" stroke={stroke} strokeWidth={width}>
+      {paths.map((d, i) => (
+        <path key={i} d={d} opacity={op * (0.35 + 0.65 * Math.sin((Math.PI * i) / (n - 1)))} />
+      ))}
+    </g>
+  );
+}
+
+const SILK_A: Curve = [[-120, 860], [420, 520], [820, 980], [1720, 330]];
+const SILK_B: Curve = [[-120, 640], [520, 900], [900, 420], [1720, 470]];
+const SILK_C: Curve = [[-120, 990], [500, 700], [1000, 1060], [1720, 620]];
+const SILK_D: Curve = [[-120, 900], [600, 1000], [1100, 640], [1720, 760]];
+const SILK_E: Curve = [[200, -60], [700, 260], [1000, 120], [1720, 200]];
+const SILK_F: Curve = [[200, 60], [600, 80], [1150, 330], [1720, 120]];
+
+function Glasswave() {
+  const bokeh = useMemo(() => {
+    const r = seeded('glasswave');
+    return Array.from({ length: 26 }, () => ({ x: r.float(600, 1600), y: r.float(120, 760), r: r.float(3, 18), o: r.float(0.05, 0.22) }));
+  }, []);
+  return (
+    <>
+      <defs>
+        <linearGradient id="gw-bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#06163f" />
+          <stop offset="0.45" stopColor="#0b3d97" />
+          <stop offset="1" stopColor="#1572d8" />
+        </linearGradient>
+        <radialGradient id="gw-glow" cx="0.68" cy="0.5" r="0.55">
+          <stop offset="0" stopColor="#bfe6ff" stopOpacity="0.85" />
+          <stop offset="0.35" stopColor="#4fb0ff" stopOpacity="0.35" />
+          <stop offset="1" stopColor="#1572d8" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="gw-band" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#3aa0ff" stopOpacity="0" />
+          <stop offset="0.55" stopColor="#9ad8ff" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#e6f6ff" stopOpacity="0.15" />
+        </linearGradient>
+        <filter id="gw-blur" x="-10%" y="-10%" width="120%" height="120%">
+          <feGaussianBlur stdDeviation="22" />
+        </filter>
+      </defs>
+      <rect width="1600" height="1000" fill="url(#gw-bg)" />
+      <rect width="1600" height="1000" fill="url(#gw-glow)" />
+      <path d={`${cd(SILK_A)} L1720 470 C900 420 520 900 -120 640 Z`} fill="url(#gw-band)" filter="url(#gw-blur)" opacity="0.7" />
+      <Silk a={SILK_E} b={SILK_F} n={34} stroke="#a7d8ff" op={0.18} width={0.9} />
+      <Silk a={SILK_C} b={SILK_D} n={40} stroke="#7cc4ff" op={0.3} />
+      <Silk a={SILK_A} b={SILK_B} n={60} stroke="#e8f6ff" op={0.5} />
+      {bokeh.map((b, i) => (
+        <circle key={i} cx={b.x} cy={b.y} r={b.r} fill="#dff3ff" opacity={b.o} />
+      ))}
+    </>
+  );
+}
+
 export function Wallpaper({ id, className = '' }: { id: string; className?: string }) {
   const common = { viewBox: '0 0 1600 1000', preserveAspectRatio: 'xMidYMid slice' as const, className: `absolute inset-0 h-full w-full ${className}` };
   switch (id) {
+    case 'glasswave':
+      return (
+        <svg {...common}>
+          <Glasswave />
+        </svg>
+      );
     case 'paper':
       return (
         <svg {...common}>

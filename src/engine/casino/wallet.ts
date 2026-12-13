@@ -22,7 +22,7 @@ export function onBreak(s: GameState): number {
 }
 
 export function register(s: GameState, site: string, username: string): ActionResult {
-  if (s.settings.hideGambling) return fail('Gambling content is hidden in Settings.');
+  if (s.settings.hideGambling) return fail('Gambling content is hidden in Control Panel.');
   if (s.casino[site]) return fail('You already have an account.');
   if (!username.trim()) return fail('Choose a username.');
   s.casino[site] = { username: username.trim(), wallet: 0, bonus: 0, wagerLeft: 0, pending: [], history: [], deposited: 0, withdrawn: 0 };
@@ -32,7 +32,7 @@ export function register(s: GameState, site: string, username: string): ActionRe
 export function depositTo(s: GameState, site: string, amount: number, takeBonus: boolean): ActionResult {
   const a = s.casino[site];
   if (!a) return fail('Register first.');
-  if (s.settings.hideGambling) return fail('Gambling content is hidden in Settings.');
+  if (s.settings.hideGambling) return fail('Gambling content is hidden in Control Panel.');
   const brk = onBreak(s);
   if (brk) return fail(`You are taking a break until ${fmtDate(brk)}. Deposits are closed until then.`);
   amount = round2(amount);
@@ -86,7 +86,7 @@ export function acknowledgeRealityCheck(s: GameState) {
 
 /** Can the player put `stake` at risk right now? `midRound` skips the win limit (doubling a hand already in play). */
 export function canStake(s: GameState, site: string, stake: number, midRound = false): ActionResult {
-  if (s.settings.hideGambling) return fail('Gambling content is hidden in Settings.');
+  if (s.settings.hideGambling) return fail('Gambling content is hidden in Control Panel.');
   const a = s.casino[site];
   if (!a) return fail('Register first.');
   const brk = onBreak(s);

@@ -1,8 +1,10 @@
-import { Mountain, Users, CalendarHeart, Percent } from 'lucide-react';
+import { Users, CalendarHeart, Percent } from 'lucide-react';
 import { useGame } from '../../store/game';
 import type { SiteProps } from '../types';
 import { A, AuthBox, NotFound, usd } from '../kit';
 import { BANKS } from '../../config/economy';
+import { Logos } from '../logos';
+import { photo } from '../../assets/photos';
 import { AccountsList, Statements, TransferForm, GoalsPanel, LoansPanel, CardsPanel, SecurityPanel, FraudReport, Insights, Panel, creditLabel, type BankTheme } from './widgets';
 import { ReadMarker } from './Harborline';
 
@@ -15,11 +17,10 @@ export function GraniteSite(p: SiteProps) {
   const members = path.startsWith('/members');
   const nav = [['/', 'Home'], ['/join', 'Become a member'], ['/rates', 'Rates'], ['/community', 'Community'], ['/bylaws', 'Bylaws'], ['/help', 'Member help']];
   return (
-    <div className="min-h-full bg-[#fbf7f2] text-[#2e1d12]" style={{ fontFamily: '"Trebuchet MS", system-ui, sans-serif' }}>
+    <div className="min-h-full bg-[#fbf7f2] text-[#2e1d12]" style={{ fontFamily: 'var(--site-body)' }}>
       <header className="border-b-4 border-[#d9822b] bg-[#7a4a2a] text-white">
         <div className="mx-auto flex max-w-[1000px] items-center gap-3 px-6 py-4">
-          <Mountain size={30} />
-          <div><div className="text-[19px] font-bold leading-tight">Granite Peak</div><div className="text-[11px] uppercase tracking-[0.2em] text-white/70">Credit Union · member-owned</div></div>
+          <A to="/" go={go}><Logos.granite /></A>
           <div className="ml-auto text-[13px]">{session ? <span>Member <b>{session}</b> · <A to="/members" go={go} className="underline">My accounts</A> · <button className="underline" onClick={() => { p.setSession(null); go('/'); }}>Log out</button></span> : <button className="rounded-full bg-[#d9822b] px-4 py-1.5 font-semibold" onClick={() => go('/members')}>Member login</button>}</div>
         </div>
         <nav className="mx-auto flex max-w-[1000px] gap-1 px-4 pb-2 text-[13px]">{nav.map(([to, l]) => <A key={to} to={to} go={go} className={`rounded-full px-3 py-1 ${path === to ? 'bg-white/20 font-semibold' : 'hover:bg-white/10'}`}>{l}</A>)}</nav>
@@ -35,9 +36,12 @@ export function GraniteSite(p: SiteProps) {
 function Home({ go }: { go: (u: string) => void }) {
   return (
     <>
+      <div className="mb-6 h-[220px] overflow-hidden rounded-2xl" style={{ background: `linear-gradient(180deg, rgba(46,29,18,0) 40%, rgba(46,29,18,.75) 100%), url(${photo('b_mountain')}) center 60%/cover` }}>
+        <div className="flex h-full items-end p-6 text-white"><div className="display text-[15px] italic opacity-95">“The rate I got on my van loan beat every bank in town.” · Ines, member since 2016</div></div>
+      </div>
       <div className="grid grid-cols-[1.3fr_1fr] gap-6">
         <div className="rounded-2xl bg-white p-8 shadow-sm">
-          <h1 className="text-[32px] font-bold leading-tight">Owned by members,<br />not shareholders.</h1>
+          <h1 className="display text-[34px] font-bold leading-tight">Owned by members,<br />not shareholders.</h1>
           <p className="mt-3 text-[14.5px] text-black/65">Our profits come back to you as the lowest loan rates in Port Halden: personal loans from <b>{(B.loanAprBase * 100).toFixed(1)}% APR</b> and cards at {(B.cardApr * 100).toFixed(0)}%.</p>
           <button className="mt-5 rounded-full bg-[#d9822b] px-5 py-2.5 text-[14px] font-semibold text-white" onClick={() => go('/join')}>Become a member</button>
           <div className="mt-2 text-[12px] text-black/45">Membership needs proof of current employment.</div>

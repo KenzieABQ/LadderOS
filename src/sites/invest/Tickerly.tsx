@@ -13,6 +13,7 @@ import { PATH_NAMES } from '../../config/skills';
 import { CAPITAL_GAINS_RATE } from '../../config/economy';
 import { fmtDate } from '../../engine/calendar';
 import { sfx } from '../../os/sound';
+import { Logos } from '../logos';
 
 type Msg = { ok: boolean; text: string } | null;
 const Note = ({ m }: { m: Msg }) => (m ? <div className={`mt-3 rounded-md px-3 py-2 text-[12.5px] font-semibold ${m.ok ? 'bg-[#dcfce7] text-[#166534]' : 'bg-[#fee2e2] text-[#991b1b]'}`}>{m.text}</div> : null);
@@ -102,10 +103,10 @@ export function TickerlySite(p: SiteProps) {
   else if (path === '/learn') page = <Learn go={go} />;
   else page = <NotFound go={go} home="/" brand="Tickerly" color={T} />;
   return (
-    <div className="min-h-full bg-[#f4f7f5] text-[#0f1f1a]" style={{ fontFamily: '"Helvetica Neue", Arial, sans-serif' }}>
+    <div className="min-h-full bg-[#f4f7f5] text-[#0f1f1a]" style={{ fontFamily: 'var(--site-body)' }}>
       <header style={{ background: T }} className="text-white">
         <div className="mx-auto flex max-w-[1080px] items-center gap-6 px-5 py-3">
-          <A to="/" go={go} className="flex items-center gap-2 text-[20px] font-bold"><LineIcon size={22} color={TG} /> tickerly{g.flags.brokerInvite && <span className="flex items-center gap-1 rounded-full bg-[#facc15] px-2 py-0.5 text-[10.5px] font-bold text-black"><Crown size={11} /> Premium</span>}</A>
+          <A to="/" go={go} className="flex items-center gap-2"><Logos.tickerly light />{g.flags.brokerInvite && <span className="flex items-center gap-1 rounded-full bg-[#facc15] px-2 py-0.5 text-[10.5px] font-bold text-black"><Crown size={11} /> Premium</span>}</A>
           <nav className="flex gap-4 text-[13.5px]"><A to="/markets" go={go} className="hover:underline">Markets</A><A to="/portfolio" go={go} className="hover:underline">Portfolio</A><A to="/activity" go={go} className="hover:underline">Activity</A><A to="/learn" go={go} className="hover:underline">Learn</A></nav>
           <div className="ml-auto text-[12px]">{session ? <span>{session} · <button className="underline opacity-80" onClick={() => p.setSession(null)}>sign out</button></span> : <A to="/portfolio" go={go} className="rounded-full bg-white px-3 py-1 font-semibold text-[#0b3b2e]">Sign in</A>}</div>
         </div>
@@ -321,10 +322,10 @@ export function CoinCoveSite(p: SiteProps) {
   else if (path === '/learn') page = <Risk go={go} />;
   else page = <NotFound go={go} home="/" brand="CoinCove" color={V} />;
   return (
-    <div className="min-h-full text-white" style={{ background: VD, fontFamily: '"Courier New", ui-monospace, monospace' }}>
+    <div className="min-h-full text-white" style={{ background: VD, fontFamily: 'var(--site-body)' }}>
       <header className="border-b border-white/10">
         <div className="mx-auto flex max-w-[1080px] items-center gap-6 px-5 py-3">
-          <A to="/" go={go} className="flex items-center gap-2 text-[20px] font-bold" style={{ color: V }}><Coins size={22} /> CoinCove</A>
+          <A to="/" go={go} className="flex items-center"><Logos.coincove /></A>
           <nav className="flex gap-4 text-[13px]"><A to="/" go={go} className="hover:underline">Coins</A><A to="/wallet" go={go} className="hover:underline">Wallet</A><A to="/learn" go={go} className="hover:underline">Risks</A></nav>
           {session && <button className="ml-auto text-[12px] opacity-70 hover:underline" onClick={() => p.setSession(null)}>{session} · sign out</button>}
         </div>

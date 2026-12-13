@@ -21,7 +21,7 @@ export interface Win {
   opened: number;
 }
 
-export type Popover = 'calendar' | 'quick' | 'appmenu' | 'power' | null;
+export type Popover = 'start' | 'calendar' | 'quick' | 'appmenu' | 'power' | null;
 
 interface OSStore {
   wins: Win[];
@@ -58,10 +58,12 @@ interface OSStore {
   setSnapPreview: (v: 'left' | 'right' | 'max' | null) => void;
 }
 
-export const PANEL_H = 34;
-export const DOCK_H = 76;
+/** Space reserved at the top of the screen (none: Windoes 12 has a single taskbar at the bottom). */
+export const PANEL_H = 0;
+/** Height of the taskbar along the bottom edge. */
+export const TASKBAR_H = 46;
 
-const DEFAULT_PINNED = ['files', 'browser', 'mail', 'messages', 'terminal', 'work', 'goals', 'resume', 'calendar', 'settings'];
+const DEFAULT_PINNED = ['files', 'browser', 'mail', 'messages', 'work', 'resume', 'goals', 'calendar', 'terminal'];
 
 let seq = 0;
 const nid = () => 'w' + Date.now().toString(36) + (seq++).toString(36);
@@ -105,10 +107,10 @@ export const useOS = create<OSStore>((set, get) => ({
     const vw = typeof window !== 'undefined' ? window.innerWidth : 1400;
     const vh = typeof window !== 'undefined' ? window.innerHeight : 900;
     const w = Math.min(opts?.w ?? meta.w, vw - 40);
-    const h = Math.min(opts?.h ?? meta.h, vh - PANEL_H - 40);
+    const h = Math.min(opts?.h ?? meta.h, vh - TASKBAR_H - 24);
     const count = st.wins.filter((x) => x.ws === st.ws && !x.min).length;
     const x = Math.max(10, Math.round((vw - w) / 2 + (count % 6) * 28 - 60));
-    const y = Math.max(PANEL_H + 8, Math.round((vh - PANEL_H - DOCK_H - h) / 2 + PANEL_H + (count % 6) * 24 - 20));
+    const y = Math.max(8, Math.round((vh - TASKBAR_H - h) / 2 + (count % 6) * 24 - 30));
     const z = st.z + 1;
     const id = nid();
     const win: Win = { id, app, title: opts?.title ?? meta.name, x, y, w, h, z, min: false, max: vw < 900, snap: null, ws: st.ws, arg, argSeq: 0, opened: Date.now() };
@@ -157,7 +159,7 @@ export const useOS = create<OSStore>((set, get) => ({
   },
   moveToWs: (id, n) => set({ wins: get().wins.map((w) => (w.id === id ? { ...w, ws: n } : w)) }),
   toggleOverview: (v) => set({ overview: v ?? !get().overview, appGrid: false, popover: null }),
-  toggleAppGrid: (v) => set({ appGrid: v ?? !get().appGrid, overview: false, popover: null }),
+  toggleAppGrid: (v) => set({ appGrid: false, overview: false, popover: v === false ? null : 'start' }),
   setSpeed: (speed) => set({ speed }),
   setPopover: (p) => set({ popover: get().popover === p ? null : p }),
   setTitle: (id, title) => {

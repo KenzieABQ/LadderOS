@@ -19,7 +19,7 @@ export function runDownloadedFile(s: GameState, fileId: string) {
   const bad = Number(f.meta?.malware ?? 25);
   infect(s, bad, 900);
   setFlag(s, 'gotMalware');
-  notify(s, 'Something is wrong…', `${f.name} did nothing visible, but your computer feels slower. Check System Monitor or Settings › Performance.`, 'bad', 'monitor');
+  notify(s, 'Something is wrong…', `${f.name} did nothing visible, but your computer feels slower. Check System Monitor or Control Panel › Performance.`, 'bad', 'monitor');
 }
 
 /** Open any file with the right app (used by Files, Mail attachments, Browser downloads, desktop). */

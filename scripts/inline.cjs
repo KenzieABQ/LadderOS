@@ -16,7 +16,16 @@ html = html.replace(/<script type="module" crossorigin src="\.\/([^"]+)"><\/scri
 });
 html = html.replace(/<link rel="stylesheet" crossorigin href="\.\/([^"]+)">/g, (_, href) => {
   used.push(href);
-  const css = fs.readFileSync(path.join(dir, href), 'utf8').replace(/<\/style/gi, '<\\/style');
+  const css = fs
+    .readFileSync(path.join(dir, href), 'utf8')
+    // drop the .woff fallback next to each inlined .woff2 (see vite.config.ts): it would double the file size
+    .replace(/,\s*url\([^)]*?\.woff\)\s*format\(["']woff["']\)/g, '')
+    .replace(/<\/style/gi, '<\\/style');
+  const left = css.match(/url\((?!data:|#)[^)]*\)/g);
+  if (left) {
+    console.error('Stylesheet still points at files:', left.slice(0, 5));
+    process.exit(1);
+  }
   return `<style>${css}</style>`;
 });
 html = html.replace(/<link rel="icon" type="image\/svg\+xml" href="\.\/favicon\.svg" \/>/, () => {
@@ -26,7 +35,7 @@ html = html.replace(/<link rel="icon" type="image\/svg\+xml" href="\.\/favicon\.
 html = html.replace(
   '<title>Ladderbound</title>',
   () =>
-    '<title>Ladderbound</title>\n    <meta name="claude:search" content="Ladderbound is a long-term career and money simulator played inside a fictional desktop operating system called Ladder OS. You start with little money, work shifts, apply for jobs, take courses, rent, invest and climb seven career stages, using in-game apps such as Mail, a web browser with fictional sites, a bank and a terminal. It resembles a life sim or idle tycoon game with a realistic desktop look." />',
+    '<title>Ladderbound</title>\n    <meta name="claude:search" content="Ladderbound is a long-term career and money simulator played inside a fictional desktop operating system called Windoes 12. You start with little money, work shifts, apply for jobs, take courses, rent, invest and climb seven career stages, using in-game apps such as Mail, a web browser with fictional sites, a bank and a terminal. It resembles a life sim or idle tycoon game with a realistic desktop look." />',
 );
 
 if (/src="\.\/assets|href="\.\/assets/.test(html)) {

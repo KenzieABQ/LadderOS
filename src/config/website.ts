@@ -29,11 +29,11 @@ export const WEB = {
 };
 
 export const SITE_THEMES: Record<string, { name: string; bg: string; ink: string; accent: string; card: string; font: string }> = {
-  paper: { name: 'Paper', bg: '#faf8f3', ink: '#1f2328', accent: '#c2410c', card: '#ffffff', font: 'Georgia, serif' },
-  midnight: { name: 'Midnight', bg: '#0f1424', ink: '#e6e9f2', accent: '#7aa2ff', card: '#171e33', font: 'system-ui, sans-serif' },
-  sunrise: { name: 'Sunrise', bg: '#fff4ec', ink: '#2b1d16', accent: '#f25f3a', card: '#ffffff', font: 'system-ui, sans-serif' },
-  forest: { name: 'Forest', bg: '#eef3ee', ink: '#1b2b1f', accent: '#2f7d4f', card: '#ffffff', font: 'system-ui, sans-serif' },
-  mono: { name: 'Mono', bg: '#ffffff', ink: '#111111', accent: '#111111', card: '#f4f4f4', font: 'ui-monospace, monospace' },
+  paper: { name: 'Paper', bg: '#faf8f3', ink: '#1f2328', accent: '#c2410c', card: '#ffffff', font: "'Libre Baskerville', Georgia, serif" },
+  midnight: { name: 'Midnight', bg: '#0f1424', ink: '#e6e9f2', accent: '#7aa2ff', card: '#171e33', font: "'Space Grotesk', sans-serif" },
+  sunrise: { name: 'Sunrise', bg: '#fff4ec', ink: '#2b1d16', accent: '#f25f3a', card: '#ffffff', font: "'DM Sans', sans-serif" },
+  forest: { name: 'Forest', bg: '#eef3ee', ink: '#1b2b1f', accent: '#2f7d4f', card: '#ffffff', font: "'Lato', sans-serif" },
+  mono: { name: 'Mono', bg: '#ffffff', ink: '#111111', accent: '#111111', card: '#f4f4f4', font: "'IBM Plex Mono', monospace" },
 };
 
 export const SITE_SECTIONS: Record<string, { name: string; desc: string }> = {

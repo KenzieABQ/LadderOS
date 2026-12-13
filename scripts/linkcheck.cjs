@@ -1,4 +1,4 @@
-// In-game link checker: opens every site in the Ladder OS browser, follows every link inside the sites,
+// In-game link checker: opens every site in the Windoes 12 browser, follows every link inside the sites,
 // and reports 404 pages, "server not found" pages, blank pages and script errors.
 //   npm run dev            (in another terminal)
 //   npm run linkcheck      (or: node scripts/linkcheck.cjs [http://localhost:5173])
@@ -43,13 +43,15 @@ function resolve(from, to) {
 }
 
 (async () => {
-  const browser = await chromium.launch();
+  let browser = await chromium.launch();
   let page;
   let errors = [];
   const G = (fn, arg) => page.evaluate(fn, arg);
   /** A fresh tab and a new life: a fast, clean computer so pages load quickly, and the hidden sites unlocked. */
   async function setup() {
     if (page) await page.context().close().catch(() => {});
+    // a renderer crash can take the whole browser down with it: start a new one
+    if (!browser.isConnected()) browser = await chromium.launch();
     page = await (await browser.newContext({ viewport: { width: 1360, height: 860 } })).newPage();
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -129,7 +131,7 @@ function resolve(from, to) {
     if (errors.length) report({ url, kind: 'script error', detail: errors.slice(0, 2).join(' | ') });
     for (const to of info.links) {
       const next = resolve(from, to);
-      if (!next || seen.has(next) || next.startsWith('ladder://')) continue;
+      if (!next || seen.has(next) || next.startsWith('browser://')) continue;
       seen.add(next);
       queue.push(next);
     }

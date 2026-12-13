@@ -230,7 +230,7 @@ export function SafePlay({ t }: { t: Theme }) {
           <li>Play money only. Nothing here can be bought with real money, won as a real prize or cashed out of the game.</li>
           <li>Every game returns between 92% and 97% of what is staked over time. In the long run the house wins.</li>
           <li>Gambling winnings never count toward money milestones, season goals, promotions or founding a company.</li>
-          <li>You can hide every casino, ad and promo mail with one switch in Settings → Gameplay.</li>
+          <li>You can hide every casino, ad and promo mail with one switch in Control Panel → Privacy & Gambling.</li>
         </ul>
       </Card>
     </div>

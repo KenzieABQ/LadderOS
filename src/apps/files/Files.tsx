@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Home, FileText, FileUser, Receipt, Award, Download, Image as ImageIcon, Music, Trash2, Folder, ChevronLeft, ChevronRight, LayoutGrid, List, Search, FolderPlus, FileArchive, FileCode2, FileBadge, FileAudio, FileSpreadsheet, Eye, EyeOff, RotateCcw, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUp, ChevronRight, LayoutGrid, List, Search, FolderPlus, Eye, EyeOff, RotateCcw, X, Pencil, Trash2, FolderOpen, Info } from 'lucide-react';
+import { Glossy, type IconName } from '../../ui/icons';
+import { fileGlyph } from '../../ui/fileGlyph';
 import type { FileNode } from '../../engine/types';
 import type { Win } from '../../store/os';
 import { useOS } from '../../store/os';
@@ -9,33 +11,23 @@ import { fmtDate } from '../../engine/calendar';
 import { Empty, Dialog } from '../../ui/common';
 import { openFileById } from './openFile';
 
-const SIDEBAR = [
-  { id: 'home', icon: Home },
-  { id: 'documents', icon: FileText },
-  { id: 'resumes', icon: FileUser },
-  { id: 'payslips', icon: Receipt },
-  { id: 'certificates', icon: Award },
-  { id: 'downloads', icon: Download },
-  { id: 'pictures', icon: ImageIcon },
-  { id: 'music', icon: Music },
+const SIDEBAR: { id: string; glyph: IconName }[] = [
+  { id: 'home', glyph: 'home' },
+  { id: 'documents', glyph: 'folder' },
+  { id: 'resumes', glyph: 'folder' },
+  { id: 'payslips', glyph: 'folder' },
+  { id: 'certificates', glyph: 'folder' },
+  { id: 'downloads', glyph: 'folder' },
+  { id: 'pictures', glyph: 'folder' },
+  { id: 'music', glyph: 'folder' },
 ];
 
-export function fileIcon(f: FileNode) {
-  switch (f.kind) {
-    case 'folder': return { icon: Folder, color: '#5b9bff' };
-    case 'resume': return { icon: FileUser, color: '#4a8bff' };
-    case 'payslip': return { icon: Receipt, color: '#2fb873' };
-    case 'receipt': return { icon: Receipt, color: '#8e94a3' };
-    case 'cert': return { icon: FileBadge, color: '#f0a33a' };
-    case 'pdf': return { icon: FileText, color: '#ef4f5f' };
-    case 'image': return { icon: ImageIcon, color: '#c074ff' };
-    case 'audio': return { icon: FileAudio, color: '#ff63a8' };
-    case 'exe': return { icon: FileCode2, color: '#ef4f5f' };
-    case 'zip': return { icon: FileArchive, color: '#c49a2c' };
-    case 'sheet': return { icon: FileSpreadsheet, color: '#2fb873' };
-    default: return { icon: FileText, color: '#9aa3b5' };
-  }
-}
+const KIND_NAME: Record<string, string> = {
+  folder: 'File folder', text: 'Text document', resume: 'Resume', payslip: 'Payslip', receipt: 'Receipt', cert: 'Certificate', pdf: 'PDF document',
+  image: 'Image', audio: 'Audio file', exe: 'Application', zip: 'Compressed archive', sheet: 'Spreadsheet',
+};
+export const kindName = (f: FileNode) => KIND_NAME[f.kind] ?? 'File';
+const sizeOf = (f: FileNode) => (f.size >= 1024 ? `${(f.size / 1024).toFixed(1)} MB` : `${f.size} KB`);
 
 export function useOpenFile() {
   return (f: FileNode) => openFileById(f.id);
@@ -97,50 +89,68 @@ export function FilesApp({ win }: { win: Win }) {
     else if (cwd !== 'trash') openFile(f);
   };
 
+  const selFile = sel ? files.find((f) => f.id === sel) ?? null : null;
+  const wide = (win.max ? window.innerWidth : win.snap ? window.innerWidth / 2 : win.w) >= 940;
   const userFolders = files.filter((f) => f.kind === 'folder' && f.parent === 'home' && !f.system);
   const trashCount = files.filter((f) => f.parent === 'trash').length;
 
   return (
-    <div className="flex h-full" onKeyDown={(e) => { if (e.ctrlKey && e.key.toLowerCase() === 'h') { e.preventDefault(); setHidden(!hidden); } if (e.key === 'Delete' && sel && cwd !== 'trash') act((s) => trashFile(s, sel)); }} tabIndex={0}>
-      <div className="flex w-[190px] shrink-0 flex-col gap-0.5 border-r border-line bg-surface p-2">
+    <div className="flex h-full flex-col" onKeyDown={(e) => { if (e.ctrlKey && e.key.toLowerCase() === 'h') { e.preventDefault(); setHidden(!hidden); } if (e.key === 'Delete' && sel && cwd !== 'trash') act((s) => trashFile(s, sel)); }} tabIndex={0}>
+      <div className="toolbar !gap-1">
+        <button className="btn btn-ghost btn-sm !px-1.5" title="Back" disabled={!back.length} onClick={() => { const p = back[back.length - 1]; setBack(back.slice(0, -1)); setFwd([cwd, ...fwd]); setCwd(p); }}><ArrowLeft size={15} /></button>
+        <button className="btn btn-ghost btn-sm !px-1.5" title="Forward" disabled={!fwd.length} onClick={() => { const n = fwd[0]; setFwd(fwd.slice(1)); setBack([...back, cwd]); setCwd(n); }}><ArrowRight size={15} /></button>
+        <button className="btn btn-ghost btn-sm !px-1.5" title="Up one level" disabled={crumbs.length < 2} onClick={() => crumbs.length > 1 && go(crumbs[crumbs.length - 2].id)}><ArrowUp size={15} /></button>
+        <div className="input flex min-w-0 flex-1 items-center gap-0.5 !px-1.5 text-[12.5px]">
+          <Glossy name={folder ? fileGlyph(folder) : 'folder'} size={16} />
+          {crumbs.map((c, i) => (
+            <span key={c.id} className="flex items-center">
+              {i > 0 && <ChevronRight size={12} className="text-muted" />}
+              <button className={`rounded-[2px] px-1 py-0.5 hover:bg-hover ${i === crumbs.length - 1 ? 'font-semibold' : ''}`} onClick={() => go(c.id)}>{c.name}</button>
+            </span>
+          ))}
+        </div>
+        <div className="relative w-[190px]">
+          <Search size={13} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-muted" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${folder?.name ?? 'files'}`} className="input w-full !pl-7 !pr-6" />
+          {q && <button className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted hover:text-fg" onClick={() => setQ('')}><X size={12} /></button>}
+        </div>
+      </div>
+      <div className="flex h-9 shrink-0 items-center gap-0.5 border-b border-line bg-surface px-2 text-[12px]">
+        {cwd !== 'trash' && <button className="btn btn-ghost btn-sm gap-1.5" onClick={() => act((s) => { const f = makeFolder(s, 'New Folder', cwd); setRenaming(f.id); })}><FolderPlus size={14} className="text-[#e0a400]" /> New folder</button>}
+        <button className="btn btn-ghost btn-sm gap-1.5" disabled={!selFile} onClick={() => selFile && openItem(selFile)}><FolderOpen size={14} /> Open</button>
+        {cwd !== 'trash' && <button className="btn btn-ghost btn-sm gap-1.5" disabled={!selFile || selFile.system} onClick={() => selFile && setRenaming(selFile.id)}><Pencil size={14} /> Rename</button>}
+        {cwd !== 'trash' && <button className="btn btn-ghost btn-sm gap-1.5" disabled={!selFile || selFile.system} onClick={() => selFile && act((s) => trashFile(s, selFile.id))}><Trash2 size={14} className="text-danger" /> Delete</button>}
+        {cwd === 'trash' && <button className="btn btn-ghost btn-sm gap-1.5" disabled={!selFile} onClick={() => selFile && act((s) => restoreFile(s, selFile.id))}><RotateCcw size={14} /> Restore</button>}
+        {cwd === 'trash' && <button className="btn btn-ghost btn-sm gap-1.5" disabled={!trashCount} onClick={() => act((s) => emptyTrash(s))}><Trash2 size={14} className="text-danger" /> Empty Trash</button>}
+        <button className="btn btn-ghost btn-sm gap-1.5" disabled={!selFile} onClick={() => selFile && setProps(selFile)}><Info size={14} /> Properties</button>
+        <div className="mx-1 h-5 w-px bg-line" />
+        <button className="btn btn-ghost btn-sm gap-1.5" title="Show hidden files (Ctrl+H)" onClick={() => setHidden(!hidden)}>{hidden ? <Eye size={14} /> : <EyeOff size={14} />} Hidden items</button>
+        <div className="ml-auto flex">
+          <button className={`btn btn-ghost btn-sm !px-1.5 ${view === 'grid' ? '!bg-hover' : ''}`} title="Large icons" onClick={() => setView('grid')}><LayoutGrid size={14} /></button>
+          <button className={`btn btn-ghost btn-sm !px-1.5 ${view === 'list' ? '!bg-hover' : ''}`} title="Details" onClick={() => setView('list')}><List size={14} /></button>
+        </div>
+      </div>
+      <div className="flex min-h-0 flex-1">
+      <div className="flex w-[180px] shrink-0 flex-col gap-px overflow-y-auto border-r border-line bg-surface p-1.5">
+        <div className="px-2 pb-1 pt-1 text-[10.5px] font-bold uppercase tracking-wide text-muted">Quick access</div>
         {SIDEBAR.map((s) => {
           const f = files.find((x) => x.id === s.id);
           return (
             <button key={s.id} className={`side-item ${cwd === s.id ? 'active' : ''}`} onClick={() => go(s.id)}>
-              <s.icon size={15} /> {f?.name ?? s.id}
+              <Glossy name={s.glyph} size={18} /> <span className="truncate">{f?.name ?? s.id}</span>
             </button>
           );
         })}
-        {userFolders.length > 0 && <div className="mt-2 px-2 text-[11px] font-semibold uppercase text-muted">Folders</div>}
+        {userFolders.length > 0 && <div className="mt-2 px-2 pb-1 text-[10.5px] font-bold uppercase tracking-wide text-muted">Folders</div>}
         {userFolders.map((f) => (
-          <button key={f.id} className={`side-item ${cwd === f.id ? 'active' : ''}`} onClick={() => go(f.id)}><Folder size={15} /> {f.name}</button>
+          <button key={f.id} className={`side-item ${cwd === f.id ? 'active' : ''}`} onClick={() => go(f.id)}><Glossy name="folder" size={18} /> <span className="truncate">{f.name}</span></button>
         ))}
         <div className="mt-auto" />
         <button className={`side-item ${cwd === 'trash' ? 'active' : ''}`} onClick={() => go('trash')}>
-          <Trash2 size={15} /> Trash {trashCount > 0 && <span className="ml-auto text-[11px] text-muted">{trashCount}</span>}
+          <Glossy name={trashCount ? 'trashFull' : 'trash'} size={18} /> Trash {trashCount > 0 && <span className="ml-auto text-[11px] opacity-70">{trashCount}</span>}
         </button>
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex h-11 items-center gap-1.5 border-b border-line px-2">
-          <button className="btn btn-ghost btn-sm !px-1.5" disabled={!back.length} onClick={() => { const p = back[back.length - 1]; setBack(back.slice(0, -1)); setFwd([cwd, ...fwd]); setCwd(p); }}><ChevronLeft size={16} /></button>
-          <button className="btn btn-ghost btn-sm !px-1.5" disabled={!fwd.length} onClick={() => { const n = fwd[0]; setFwd(fwd.slice(1)); setBack([...back, cwd]); setCwd(n); }}><ChevronRight size={16} /></button>
-          <div className="flex min-w-0 flex-1 items-center gap-0.5 rounded-lg bg-surface px-2 py-1 text-[13px]">
-            {crumbs.map((c, i) => (
-              <span key={c.id} className="flex items-center">
-                {i > 0 && <ChevronRight size={12} className="mx-0.5 text-muted" />}
-                <button className={`rounded px-1.5 py-0.5 hover:bg-hover ${i === crumbs.length - 1 ? 'font-semibold' : 'text-muted'}`} onClick={() => go(c.id)}>{c.name}</button>
-              </span>
-            ))}
-          </div>
-          <div className="flex items-center gap-1 rounded-lg bg-surface px-2">
-            <Search size={13} className="text-muted" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="h-7 w-32 bg-transparent text-[12.5px] outline-none" />
-            {q && <button onClick={() => setQ('')}><X size={12} /></button>}
-          </div>
-          <button className="btn btn-ghost btn-sm !px-1.5" title={hidden ? 'Hide hidden files' : 'Show hidden files (Ctrl+H)'} onClick={() => setHidden(!hidden)}>{hidden ? <Eye size={15} /> : <EyeOff size={15} />}</button>
-          {cwd !== 'trash' && <button className="btn btn-ghost btn-sm !px-1.5" title="New folder" onClick={() => act((s) => { const f = makeFolder(s, 'New Folder', cwd); setRenaming(f.id); })}><FolderPlus size={15} /></button>}
-          <button className="btn btn-ghost btn-sm !px-1.5" onClick={() => setView(view === 'grid' ? 'list' : 'grid')}>{view === 'grid' ? <List size={15} /> : <LayoutGrid size={15} />}</button>
-        </div>
         {cwd === 'trash' && trashCount > 0 && (
           <div className="flex items-center justify-between border-b border-line bg-surface px-4 py-2 text-[12.5px]">
             <span className="text-muted">Items in the trash can be restored until you empty it.</span>
@@ -149,43 +159,42 @@ export function FilesApp({ win }: { win: Win }) {
         )}
         <div className="min-h-0 flex-1 overflow-y-auto p-3" onMouseDown={() => setSel(null)} onContextMenu={(e) => { e.preventDefault(); if (e.target === e.currentTarget) setMenu({ x: e.clientX, y: e.clientY, id: null }); }}>
           {items.length === 0 ? (
-            <Empty icon={cwd === 'trash' ? Trash2 : Folder} title={q ? 'No matches' : cwd === 'trash' ? 'Trash is empty' : 'Folder is empty'} />
+            <Empty icon={cwd === 'trash' ? Trash2 : FolderOpen} title={q ? 'No matches' : cwd === 'trash' ? 'Trash is empty' : 'Folder is empty'} />
           ) : view === 'grid' ? (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-1">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-1">
               {items.map((f) => {
-                const { icon: Icon, color } = fileIcon(f);
                 return (
                   <div
                     key={f.id}
                     onMouseDown={(e) => { e.stopPropagation(); setSel(f.id); }}
                     onDoubleClick={() => openItem(f)}
                     onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); setSel(f.id); setMenu({ x: e.clientX, y: e.clientY, id: f.id }); }}
-                    className={`flex flex-col items-center gap-1.5 rounded-xl p-2 text-center ${sel === f.id ? 'bg-accentsoft' : 'hover:bg-hover'} ${f.name.startsWith('.') ? 'opacity-60' : ''}`}
+                    className={`flex flex-col items-center gap-1 rounded-[3px] border p-1.5 pt-2 text-center ${sel === f.id ? 'border-accent/50 bg-accentsoft' : 'border-transparent hover:bg-hover'} ${f.name.startsWith('.') ? 'opacity-60' : ''}`}
                   >
-                    <Icon size={40} color={color} fill={f.kind === 'folder' ? color + '40' : 'none'} strokeWidth={1.5} />
+                    <Glossy name={fileGlyph(f)} size={48} />
                     {renaming === f.id ? (
                       <input autoFocus defaultValue={f.name} className="input !h-6 w-full !px-1 text-center !text-[12px]" onBlur={(e) => { act((s) => renameFile(s, f.id, e.target.value)); setRenaming(null); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(null); }} />
                     ) : (
-                      <span className="line-clamp-2 break-all text-[12px] leading-tight">{f.name}</span>
+                      <span className="line-clamp-2 break-words text-[12px] leading-tight">{f.name}</span>
                     )}
                   </div>
                 );
               })}
             </div>
           ) : (
-            <table className="w-full text-[12.5px]">
-              <thead className="text-left text-[11px] uppercase text-muted">
-                <tr><th className="px-2 py-1 font-semibold">Name</th><th className="px-2 font-semibold">Size</th><th className="px-2 font-semibold">Modified</th>{q && <th className="px-2 font-semibold">Location</th>}</tr>
+            <table className="w-full text-[12px]">
+              <thead className="text-left text-[11.5px] text-muted">
+                <tr className="border-b border-line"><th className="px-2 py-1 font-normal">Name</th><th className="px-2 font-normal">Date modified</th><th className="px-2 font-normal">Type</th><th className="px-2 font-normal">Size</th>{q && <th className="px-2 font-normal">Location</th>}</tr>
               </thead>
               <tbody>
                 {items.map((f) => {
-                  const { icon: Icon, color } = fileIcon(f);
                   return (
                     <tr key={f.id} onMouseDown={(e) => { e.stopPropagation(); setSel(f.id); }} onDoubleClick={() => openItem(f)} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); setSel(f.id); setMenu({ x: e.clientX, y: e.clientY, id: f.id }); }} className={sel === f.id ? 'bg-accentsoft' : 'hover:bg-hover'}>
-                      <td className="flex items-center gap-2 rounded-l-lg px-2 py-1.5"><Icon size={16} color={color} /> {f.name}</td>
-                      <td className="px-2 text-muted tnum">{f.kind === 'folder' ? `${childrenOf({ files } as any, f.id).length} items` : f.size >= 1024 ? `${(f.size / 1024).toFixed(1)} MB` : `${f.size} KB`}</td>
+                      <td className="flex items-center gap-2 px-2 py-1"><Glossy name={fileGlyph(f)} size={18} /> {renaming === f.id ? <input autoFocus defaultValue={f.name} className="input !h-6 !px-1 !text-[12px]" onBlur={(e) => { act((s) => renameFile(s, f.id, e.target.value)); setRenaming(null); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(null); }} /> : f.name}</td>
                       <td className="px-2 text-muted">{fmtDate(f.created)}</td>
-                      {q && <td className="rounded-r-lg px-2 text-muted">{pathOf({ files } as any, f.parent)}</td>}
+                      <td className="px-2 text-muted">{kindName(f)}</td>
+                      <td className="px-2 text-muted tnum">{f.kind === 'folder' ? `${childrenOf({ files } as any, f.id).length} items` : sizeOf(f)}</td>
+                      {q && <td className="px-2 text-muted">{pathOf({ files } as any, f.parent)}</td>}
                     </tr>
                   );
                 })}
@@ -193,16 +202,41 @@ export function FilesApp({ win }: { win: Win }) {
             </table>
           )}
         </div>
-        <div className="flex h-7 items-center border-t border-line px-3 text-[11.5px] text-muted">{items.length} items{sel ? ` · “${files.find((f) => f.id === sel)?.name}” selected` : ''}</div>
       </div>
+      {wide && (
+        <div className="w-[210px] shrink-0 overflow-y-auto border-l border-line bg-surface p-4 text-[12px]">
+          {selFile ? (
+            <>
+              <div className="flex justify-center py-2"><Glossy name={fileGlyph(selFile)} size={72} /></div>
+              <div className="mt-2 break-words text-center text-[13px] font-bold">{selFile.name}</div>
+              <div className="text-center text-muted">{kindName(selFile)}</div>
+              <div className="mt-4 space-y-1.5">
+                <div className="flex justify-between gap-2"><span className="text-muted">Size</span><span>{selFile.kind === 'folder' ? `${childrenOf({ files } as any, selFile.id).length} items` : sizeOf(selFile)}</span></div>
+                <div className="flex justify-between gap-2"><span className="text-muted">Created</span><span>{fmtDate(selFile.created)}</span></div>
+                <div className="flex justify-between gap-2"><span className="text-muted">Location</span><span className="truncate">{pathOf({ files } as any, selFile.parent)}</span></div>
+              </div>
+              {cwd !== 'trash' && <button className="btn btn-primary mt-4 w-full" onClick={() => openItem(selFile)}>Open</button>}
+            </>
+          ) : (
+            <>
+              <div className="flex justify-center py-2"><Glossy name={folder ? fileGlyph(folder) : 'folder'} size={72} /></div>
+              <div className="mt-2 text-center text-[13px] font-bold">{folder?.name ?? 'Files'}</div>
+              <div className="text-center text-muted">{items.length} items</div>
+              <div className="mt-4 text-center text-muted">Select a file to see its details.</div>
+            </>
+          )}
+        </div>
+      )}
+      </div>
+      <div className="statusbar"><span>{items.length} items</span>{selFile && <span>1 item selected{selFile.kind !== 'folder' ? ` · ${sizeOf(selFile)}` : ''}</span>}<span className="ml-auto">{pathOf({ files } as any, cwd)}</span></div>
       {menu && (
         <>
           <div className="fixed inset-0 z-[9590]" onMouseDown={() => setMenu(null)} />
-          <div className="anim-pop fixed z-[9600] w-52 rounded-xl border border-line bg-base p-1.5 shadow-2xl" style={{ left: menu.x, top: menu.y }}>
+          <div className="anim-pop fixed z-[9600] w-52 rounded-[5px] border border-line bg-base p-1 shadow-2xl" style={{ left: menu.x, top: menu.y }}>
             {(() => {
               const f = files.find((x) => x.id === menu.id);
               const Item = ({ label, fn, danger, icon }: { label: string; fn: () => void; danger?: boolean; icon?: React.ReactNode }) => (
-                <button className={`flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-[13px] hover:bg-hover ${danger ? 'text-danger' : ''}`} onClick={() => { fn(); setMenu(null); }}>{icon}{label}</button>
+                <button className={`flex w-full items-center gap-2 rounded-[3px] px-3 py-1.5 text-left text-[12.5px] hover:bg-hover ${danger ? 'text-danger' : ''}`} onClick={() => { fn(); setMenu(null); }}>{icon}{label}</button>
               );
               if (!f) return (
                 <>
@@ -236,7 +270,7 @@ export function FilesApp({ win }: { win: Win }) {
         <Dialog title="Properties" onClose={() => setProps(null)}>
           <div className="space-y-1.5 text-[13px]">
             <div><span className="text-muted">Name:</span> {props.name}</div>
-            <div><span className="text-muted">Type:</span> {props.kind}</div>
+            <div><span className="text-muted">Type:</span> {kindName(props)}</div>
             <div><span className="text-muted">Location:</span> {pathOf({ files } as any, props.parent)}</div>
             <div><span className="text-muted">Size:</span> {props.size} KB</div>
             <div><span className="text-muted">Created:</span> {fmtDate(props.created, true)}</div>
@@ -249,7 +283,7 @@ export function FilesApp({ win }: { win: Win }) {
           <div className="max-h-64 space-y-0.5 overflow-y-auto">
             {files.filter((f) => f.kind === 'folder' && f.id !== 'trash' && f.parent !== 'trash' && f.id !== moving.id && f.parent !== 'root' || f.id === 'home').map((f) => (
               <button key={f.id} className="side-item w-full" onClick={() => { act((s) => { const x = s.files.find((y) => y.id === moving.id); if (x) x.parent = f.id; }); setMoving(null); }}>
-                <Folder size={14} className="text-[#5b9bff]" /> {pathOf({ files } as any, f.id)}
+                <Glossy name="folder" size={16} /> {pathOf({ files } as any, f.id)}
               </button>
             ))}
           </div>

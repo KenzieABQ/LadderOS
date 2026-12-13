@@ -12,6 +12,8 @@ import { enroll, courseUnlocked } from '../../engine/courses';
 import { fmtDate } from '../../engine/calendar';
 import { sfx } from '../../os/sound';
 import { StudySession, ExamRunner, progressText, TOPICS } from './common';
+import { Logos } from '../logos';
+import { photo } from '../../assets/photos';
 
 type Msg = { ok: boolean; text: string } | null;
 const enrolment = (g: GameState, id: string) => g.enrollments.find((e) => e.courseId === id && !e.completed);
@@ -35,10 +37,10 @@ export function ApexSite(p: SiteProps) {
   else if (path === '/verify') page = <Verify g={g} />;
   else page = <NotFound go={go} home="/" brand="Apex Certification" color={X} />;
   return (
-    <div className="min-h-full bg-[#f4f6f8] text-[#0b1b2b]" style={{ fontFamily: '"Book Antiqua", Palatino, Georgia, serif' }}>
+    <div className="min-h-full bg-[#f4f6f8] text-[#0b1b2b]" style={{ fontFamily: 'var(--site-body)' }}>
       <header style={{ background: X }} className="text-white">
         <div className="mx-auto flex max-w-[1040px] items-center gap-6 px-5 py-3.5">
-          <A to="/" go={go} className="flex items-center gap-2 text-[19px] font-bold tracking-wide"><BadgeCheck size={24} color={XG} /> APEX CERTIFICATION INSTITUTE</A>
+          <A to="/" go={go} className="flex items-center"><Logos.apex /></A>
           <nav className="ml-auto flex gap-5 font-sans text-[13px]"><A to="/" go={go} className="hover:underline">Certifications</A><A to="/my" go={go} className="hover:underline">My candidacy</A><A to="/verify" go={go} className="hover:underline">Verify a credential</A></nav>
         </div>
       </header>
@@ -61,12 +63,12 @@ function ApexHome({ g, go }: { g: GameState; go: (u: string) => void }) {
   for (const c of APEX) byPath.set(c.path!, [...(byPath.get(c.path!) ?? []), c]);
   return (
     <div className="mx-auto max-w-[1040px] px-5 py-8">
-      <h1 className="text-[34px] font-bold">Credentials employers trust.</h1>
+      <h1 className="display text-[34px] font-bold tracking-wide">Credentials employers trust.</h1>
       <p className="mt-2 max-w-[680px] font-sans text-[14.5px] text-black/65">Some roles legally require a licence: you cannot be promoted into them without it. Prepare with our sessions, then sit a timed exam. Pass with 60% or more.</p>
       <div className="mt-6 space-y-6">
         {[...byPath.entries()].map(([pa, list]) => (
           <div key={pa}>
-            <h2 className="mb-2 text-[19px] font-bold">{PATH_NAMES[pa]}</h2>
+            <h2 className="display mb-2 border-b pb-1 text-[17px] font-bold uppercase tracking-[0.12em]" style={{ borderColor: XG, color: X }}>{PATH_NAMES[pa]}</h2>
             <div className="grid grid-cols-3 gap-3 font-sans">
               {list.map((c) => {
                 const has = c.cert && g.certificates.includes(c.cert);
@@ -192,10 +194,10 @@ export function CampusSite(p: SiteProps) {
   else if (path === '/capstone') page = <div className="mx-auto max-w-[760px] px-5 py-6"><ExamRunner courseId="cp_mba" color={K} onExit={() => go('/admissions')} /></div>;
   else page = <NotFound go={go} home="/" brand="Campus Online" color={K} />;
   return (
-    <div className="min-h-full bg-[#fbf9f6] text-[#1c1410]" style={{ fontFamily: 'Garamond, Georgia, serif' }}>
+    <div className="min-h-full bg-[#fbf9f6] text-[#1c1410]" style={{ fontFamily: 'var(--site-body)' }}>
       <header className="border-b-2 bg-white" style={{ borderColor: K }}>
         <div className="mx-auto flex max-w-[1000px] items-center gap-6 px-5 py-4">
-          <A to="/" go={go} className="flex items-center gap-2 text-[21px] font-bold" style={{ color: K }}><Landmark size={24} /> Campus Online <span className="text-[13px] font-normal text-black/50">School of Business</span></A>
+          <A to="/" go={go} className="flex items-center"><Logos.campus /></A>
           <nav className="ml-auto flex gap-5 font-sans text-[13px]"><A to="/curriculum" go={go} className="hover:underline">Curriculum</A><A to="/faculty" go={go} className="hover:underline">Faculty</A><A to="/admissions" go={go} className="font-semibold hover:underline" style={{ color: K }}>Admissions</A></nav>
         </div>
       </header>
@@ -208,12 +210,20 @@ export function CampusSite(p: SiteProps) {
 function MbaHome({ g, go }: { g: GameState; go: (u: string) => void }) {
   return (
     <div className="mx-auto max-w-[1000px] px-5 py-10">
+      <div className="grid grid-cols-[1.25fr_1fr] items-center gap-10">
+      <div>
       <div className="text-[13px] font-sans font-bold uppercase tracking-[0.2em]" style={{ color: K }}>Executive MBA</div>
-      <h1 className="mt-2 max-w-[700px] text-[42px] font-bold leading-tight">For leaders ready for the corner office.</h1>
+      <h1 className="display mt-2 max-w-[700px] text-[46px] font-semibold italic leading-[1.05]">For leaders ready for the corner office.</h1>
       <p className="mt-3 max-w-[640px] font-sans text-[15px] text-black/65">Twenty-four sessions over at least forty days, a capstone exam, and a credential boards recognise. Open to senior professionals (career stage 4 and above).</p>
       <div className="mt-6 flex gap-3 font-sans">
         <button onClick={() => go('/admissions')} className="rounded px-5 py-2.5 text-[14px] font-semibold text-white" style={{ background: K }}>{enrolment(g, 'cp_mba') ? 'Continue your studies' : 'Apply now'}</button>
         <button onClick={() => go('/curriculum')} className="rounded border px-5 py-2.5 text-[14px]" style={{ borderColor: K, color: K }}>See the curriculum</button>
+      </div>
+      </div>
+      <figure className="relative">
+        <img src={photo('c_chess')} alt="" className="h-[320px] w-full rounded-sm object-cover shadow-[12px_12px_0_#7f1d1d]" />
+        <figcaption className="mt-4 font-sans text-[11px] text-black/45">Strategy seminar, Halden Hall</figcaption>
+      </figure>
       </div>
       <div className="mt-10 grid grid-cols-3 gap-4 font-sans text-[13.5px]">
         {[[GraduationCap, `$${MBA.cost.toLocaleString()}`, 'tuition, all-inclusive'], [CalendarDays, `${MBA.minDays}+ days`, `${MBA.sessions} sessions and a capstone`], [Users, 'Stage 4+', 'senior professionals only']].map(([I, a, b]) => {
@@ -228,7 +238,7 @@ function MbaHome({ g, go }: { g: GameState; go: (u: string) => void }) {
 function Curriculum({ go }: { go: (u: string) => void }) {
   return (
     <div className="mx-auto max-w-[760px] px-5 py-10">
-      <h1 className="text-[32px] font-bold">Curriculum</h1>
+      <h1 className="display text-[36px] font-semibold">Curriculum</h1>
       <ol className="mt-4 divide-y divide-black/10 rounded-lg bg-white font-sans shadow-sm">{MODULES.map((m, i) => <li key={m} className="flex gap-4 px-5 py-3 text-[14px]"><span className="w-6 font-bold" style={{ color: K }}>{i + 1}</span>{m}</li>)}</ol>
       <p className="mt-4 font-sans text-[13.5px]">Ready? <A to="/admissions" go={go} className="font-semibold underline" style={{ color: K }}>Start your application</A></p>
     </div>

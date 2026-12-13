@@ -74,13 +74,13 @@ export function Toasts() {
 
   return (
     <div
-      className="pointer-events-none absolute right-3 top-[42px] z-[9700] flex w-[340px] flex-col gap-2"
+      className="pointer-events-none absolute bottom-[56px] right-3 z-[9700] flex w-[350px] flex-col gap-2"
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
       {overflow > 0 && (
         <button
-          className="glass pointer-events-auto self-end rounded-full border border-line px-3 py-1 text-[12px] font-semibold text-fg shadow-lg hover:brightness-110"
+          className="glass pointer-events-auto self-end rounded-[6px] border border-line px-3 py-1 text-[11.5px] font-semibold text-fg shadow-lg hover:brightness-110"
           style={{ background: 'color-mix(in srgb, var(--win-bg) 88%, transparent)' }}
           onClick={() => { setPopover('calendar'); setStack((cur) => ({ ...cur, overflow: 0 })); }}
         >
@@ -93,7 +93,7 @@ export function Toasts() {
           <div
             key={n.id}
             role="status"
-            className="anim-toast glass pointer-events-auto flex cursor-default gap-3 rounded-2xl border border-line p-3 text-fg shadow-2xl"
+            className="anim-toast glass pointer-events-auto flex cursor-default gap-3 rounded-[8px] border border-line p-3 text-fg shadow-[0_10px_32px_rgba(0,0,0,0.4)]"
             style={{ background: 'color-mix(in srgb, var(--win-bg) 88%, transparent)', cursor: n.app ? 'pointer' : 'default' }}
             onClick={() => {
               if (n.app) open(n.app, n.arg);

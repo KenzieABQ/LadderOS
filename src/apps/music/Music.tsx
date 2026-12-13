@@ -108,7 +108,7 @@ export function MusicApp({ win }: { win: Win }) {
             <span>{fmt(total)}</span>
           </div>
         </div>
-        <div className="w-[120px] text-right text-[11px] text-muted">Volume follows Settings</div>
+        <div className="w-[120px] text-right text-[11px] text-muted">Volume follows Control Panel</div>
       </div>
     </div>
   );

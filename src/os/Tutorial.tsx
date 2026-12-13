@@ -16,7 +16,7 @@ interface Step {
 export const TUTORIAL_STEPS: Step[] = [
   {
     title: 'Read your mail',
-    text: 'Your friend Sam sent you a plan. Open Mail from the dock and read it.',
+    text: 'Your friend Sam sent you a plan. Open Mail from the taskbar at the bottom of the screen and read it.',
     done: (g) => g.mail.some((m) => m.category === 'social' && m.read),
     cta: 'Open Mail',
     go: (open, g) => open('mail', g.mail.find((m) => m.category === 'social')?.id),
@@ -73,7 +73,7 @@ export function TutorialCoach() {
   const g = useGame((s) => s.game);
   const act = useGame((s) => s.act);
   const open = useOS((s) => s.open);
-  const hiddenByShell = useOS((s) => s.overview || s.appGrid);
+  const hiddenByShell = useOS((s) => s.overview || s.popover === 'start');
   const [collapsed, setCollapsed] = useState(false);
   const step = g?.tutorial.step ?? 0;
   const active = !!g?.tutorial.active;
@@ -102,16 +102,16 @@ export function TutorialCoach() {
   if (!g || !active || !cur || hiddenByShell) return null;
   if (collapsed) {
     return (
-      <button className="anim-pop absolute bottom-[96px] right-4 z-[9050] flex items-center gap-2 rounded-full border border-line bg-base py-1.5 pl-2.5 pr-3 text-[12px] font-semibold text-fg shadow-xl hover:bg-surface" onClick={() => setCollapsed(false)} aria-label="Show getting started guide">
+      <button className="anim-pop absolute bottom-[58px] right-3 z-[9050] flex items-center gap-2 rounded-[6px] border border-line bg-base py-1.5 pl-2.5 pr-3 text-[12px] font-semibold text-fg shadow-xl hover:bg-surface" onClick={() => setCollapsed(false)} aria-label="Show getting started guide">
         <GraduationCap size={14} className="text-accent" /> Step {step + 1}/{TUTORIAL_STEPS.length}: {cur.title} <ChevronUp size={13} className="text-muted" />
       </button>
     );
   }
   return (
-    <div className="anim-pop absolute bottom-[96px] right-4 z-[9050] w-[330px] overflow-hidden rounded-2xl border border-line bg-base text-fg shadow-2xl">
-      <div className="flex items-center gap-2 px-4 py-2.5" style={{ background: 'var(--accent-soft)' }}>
+    <div className="anim-pop absolute bottom-[58px] right-3 z-[9050] w-[330px] overflow-hidden rounded-[8px] border border-line bg-base text-fg shadow-2xl">
+      <div className="flex items-center gap-2 border-b border-line px-4 py-2" style={{ background: 'linear-gradient(var(--win-head), color-mix(in srgb, var(--win-head) 90%, black 10%))' }}>
         <GraduationCap size={16} className="text-accent" />
-        <div className="flex-1 text-[12px] font-semibold text-accent">Getting started · {step + 1} of {TUTORIAL_STEPS.length}</div>
+        <div className="flex-1 text-[12px] font-semibold">Getting started · {step + 1} of {TUTORIAL_STEPS.length}</div>
         <button className="rounded p-0.5 text-muted hover:bg-hover" onClick={() => setCollapsed(!collapsed)} aria-label="Collapse">{collapsed ? <ChevronUp size={15} /> : <ChevronDown size={15} />}</button>
       </div>
       {!collapsed && (

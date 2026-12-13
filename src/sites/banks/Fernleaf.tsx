@@ -3,6 +3,8 @@ import { useGame } from '../../store/game';
 import type { SiteProps } from '../types';
 import { A, AuthBox, NotFound, usd } from '../kit';
 import { BANKS } from '../../config/economy';
+import { Logos } from '../logos';
+import { photo } from '../../assets/photos';
 import { AccountsList, Statements, TransferForm, GoalsPanel, LoansPanel, CardsPanel, SecurityPanel, FraudReport, Insights, Panel, creditLabel, type BankTheme } from './widgets';
 import { ReadMarker } from './Harborline';
 
@@ -18,7 +20,7 @@ export function FernleafSite(p: SiteProps) {
   return (
     <div className="min-h-full bg-[#fbfdfb] text-[#0e2a1f]">
       <header className="mx-auto flex max-w-[1040px] items-center gap-6 px-6 py-5">
-        <A to="/" go={go} className="flex items-center gap-1.5 text-[20px] font-extrabold tracking-tight text-[#1f9d6b]"><Leaf size={22} /> fernleaf</A>
+        <A to="/" go={go} className="flex items-center"><Logos.fernleaf /></A>
         <nav className="flex gap-5 text-[14px] text-[#0e2a1f]/70">
           <A to="/features" go={go} className="hover:text-[#0e2a1f]">Features</A>
           <A to="/pricing" go={go} className="hover:text-[#0e2a1f]">Pricing</A>
@@ -49,15 +51,17 @@ function Landing({ go }: { go: (u: string) => void }) {
       <div className="grid grid-cols-2 items-center gap-10">
         <div>
           <div className="mb-3 inline-block rounded-full bg-[#e6f6ef] px-3 py-1 text-[12px] font-semibold text-[#1f9d6b]">Zero fees. Seriously.</div>
-          <h1 className="text-[46px] font-extrabold leading-[1.05] tracking-tight">Money that grows<br />while you sleep.</h1>
+          <h1 className="display text-[50px] font-extrabold leading-[1.02] tracking-[-0.03em]">Money that grows<br />while you sleep.</h1>
           <p className="mt-4 max-w-[420px] text-[15.5px] text-black/60">{(B.savingsApy * 100).toFixed(1)}% on savings, instant budgets and no monthly fee. Open in two minutes, no branch visit.</p>
           <button className="mt-6 rounded-full bg-[#1f9d6b] px-6 py-3 text-[14px] font-semibold text-white" onClick={() => go('/signup')}>Open an account</button>
           <div className="mt-2 text-[11.5px] text-black/40">Interest conditions apply. See <A to="/legal" go={go} className="underline">legal</A>.</div>
         </div>
+        <div className="relative grid h-[420px] place-items-center overflow-hidden rounded-[32px]" style={{ background: `url(${photo('b_fern')}) center/cover` }}>
         <div className="relative mx-auto h-[360px] w-[220px] rounded-[34px] border-[6px] border-[#0e2a1f] bg-gradient-to-b from-[#1f9d6b] to-[#0e2a1f] p-4 text-white shadow-2xl">
           <div className="text-[11px] opacity-70">Total balance</div>
           <div className="text-[26px] font-bold">$2,418.20</div>
           <div className="mt-4 space-y-2">{['Rent pot', 'Holiday', 'Emergency'].map((x, i) => <div key={x} className="rounded-xl bg-white/15 p-2 text-[11px]">{x}<div className="mt-1 h-1.5 rounded-full bg-white/20"><div className="h-full rounded-full bg-white" style={{ width: `${[80, 35, 55][i]}%` }} /></div></div>)}</div>
+        </div>
         </div>
       </div>
     </section>

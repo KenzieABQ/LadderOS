@@ -8,9 +8,31 @@ import { PATH_NAMES } from '../../config/skills';
 import { titleOf, openListings } from '../../engine/jobs';
 import { fmtDate } from '../../engine/calendar';
 import { seeded } from '../../engine/rng';
+import { CompanyMark, companyShape } from '../logos';
+import { photo } from '../../assets/photos';
 import { ApplyFlow, MatchBadge, Requirements, jobDescription, payLabel, ApplicationsList } from './common';
 
-const FONTS = ['system-ui, sans-serif', 'Georgia, serif', '"Trebuchet MS", sans-serif', '"Segoe UI", Tahoma, sans-serif', 'Verdana, sans-serif'];
+
+// Hero photo by sector (falls back to the career path), so a logistics firm never shows a coffee cup.
+const SECTOR_PIC: [RegExp, string[]][] = [
+  [/food|coffee|bever|bakery|restaurant/i, ['c_coffee']],
+  [/retail|store|shop/i, ['g_store']],
+  [/logistic|freight|transport|infrastructure/i, ['n_road']],
+  [/hospitality|hotel/i, ['n_street', 'n_harbor']],
+  [/consult|advisory/i, ['c_talk', 'c_chess']],
+  [/accounting|payments|lending/i, ['c_money', 'n_coins']],
+  [/asset|insurance|bank/i, ['n_towers']],
+  [/software|cloud|cyber|apps|it services|developer/i, ['n_tech', 'c_code']],
+  [/hospital|care|pharma|diagnos|biotech/i, ['n_hospital', 'c_health']],
+  [/advert|publish|film|design|games|media/i, ['c_design']],
+  [/renewable|utilit|construct|manufactur|robot|facilit/i, ['n_build', 'c_build']],
+];
+const PATH_PIC: Record<string, string> = { tech: 'n_tech', finance: 'n_towers', health: 'n_hospital', creative: 'c_design', engineering: 'n_build', service: 'n_street' };
+function sectorPic(c: Company): string {
+  const hit = SECTOR_PIC.find(([re]) => re.test(c.sector));
+  if (!hit) return PATH_PIC[c.path] ?? 'n_city';
+  return hit[1][seeded(c.id, 'pic').int(0, hit[1].length - 1)];
+}
 
 export function companyByDomain(g: GameState | null, domain: string): Company | undefined {
   return g?.companies.find((c) => c.domain === domain);
@@ -23,7 +45,6 @@ export function CompanySite(p: SiteProps) {
   if (!c) return <NotFound go={go} home="/" brand={domain} />;
   const r = seeded(c.id, 'site');
   const layout = r.int(0, 2);
-  const font = FONTS[r.int(0, FONTS.length - 1)];
   const parts = path.split('/').filter(Boolean);
   const jobs = g.listings.filter((l) => l.companyId === c.id && l.expiresDay >= g.time.day && (l.board === 'company' || l.board === 'rungs' || l.board === 'quickshift'));
   let page;
@@ -38,13 +59,13 @@ export function CompanySite(p: SiteProps) {
   else page = <NotFound go={go} home="/" brand={c.name} color={c.color} />;
   const nav: [string, string][] = [['/about', 'About'], ['/careers', `Careers${jobs.length ? ` (${jobs.length})` : ''}`], ['/news', 'News'], ['/contact', 'Contact']];
   const logo = (
-    <A to="/" go={go} className="flex items-center gap-2 text-[19px] font-bold">
-      <span className="flex h-8 w-8 items-center justify-center text-[15px] font-black text-white" style={{ background: c.color, borderRadius: layout === 1 ? 999 : 6 }}>{c.name[0]}</span>
-      {c.name}
+    <A to="/" go={go} className="flex items-center gap-2.5">
+      <CompanyMark name={c.name} color={layout === 2 ? 'rgba(255,255,255,.22)' : c.color} seed={companyShape(c.id)} size={34} />
+      <span className="leading-none" style={{ fontFamily: 'var(--site-display)', fontSize: 21, fontWeight: 700, letterSpacing: layout === 1 ? 1.5 : -0.3, textTransform: layout === 1 ? 'uppercase' : undefined }}>{c.name}</span>
     </A>
   );
   return (
-    <div className="min-h-full bg-white text-[#1a1a1a]" style={{ fontFamily: font }}>
+    <div className="min-h-full bg-white text-[#1a1a1a]" style={{ fontFamily: 'var(--site-body)' }}>
       {layout === 2 ? (
         <header className="px-8 py-5 text-white" style={{ background: c.color }}>
           <div className="flex items-center gap-8">{logo}<nav className="ml-auto flex gap-6 text-[14px]">{nav.map(([to, l]) => <A key={to} to={to} go={go} className={`hover:underline ${path.startsWith(to) ? 'font-bold underline' : 'opacity-90'}`}>{l}</A>)}</nav></div>
@@ -62,22 +83,24 @@ export function CompanySite(p: SiteProps) {
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return <div className="mx-auto max-w-[860px] px-8 py-8"><h1 className="mb-4 text-[26px] font-bold">{title}</h1>{children}</div>;
+  return <div className="mx-auto max-w-[860px] px-8 py-8"><h1 className="display mb-4 text-[28px] font-bold">{title}</h1>{children}</div>;
 }
 
 function Home({ g, c, go, jobs }: { g: GameState; c: Company; go: (u: string) => void; jobs: number }) {
   const r = seeded(c.id, 'home');
+  const layout = seeded(c.id, 'site').int(0, 2);
+  const pic = photo(sectorPic(c));
   const values = r.sample(['Customers first', 'Do it properly', 'Grow people', 'Own the outcome', 'Keep it simple', 'Safety always', 'Be curious', 'Leave it better'], 3);
   return (
     <>
-      <section className="px-8 py-16" style={{ background: `linear-gradient(135deg, ${c.color}18, ${c.color}05)` }}>
-        <div className="mx-auto max-w-[860px]">
-          <div className="text-[12px] font-bold uppercase tracking-[0.2em]" style={{ color: c.color }}>{c.sector}</div>
-          <h1 className="mt-2 text-[40px] font-bold leading-tight">{c.tagline}</h1>
-          <p className="mt-3 max-w-xl text-[15px] text-black/65">Since {c.founded}, {c.name} has served Port Halden from {c.city}. Today we’re {c.employees.toLocaleString()} people strong{c.ticker ? ` and listed as ${c.ticker}` : ''}.</p>
+      <section className={`px-8 py-16 ${layout === 1 ? 'text-center text-white' : ''}`} style={{ background: layout === 1 ? `linear-gradient(0deg, rgba(0,0,0,.55), rgba(0,0,0,.35)), url(${pic}) center/cover` : layout === 0 ? `linear-gradient(90deg, #fff 0%, #fff 48%, rgba(255,255,255,0) 75%), url(${pic}) right center/55% auto no-repeat, ${c.color}10` : `linear-gradient(135deg, ${c.color}18, ${c.color}05)` }}>
+        <div className={`mx-auto max-w-[860px] ${layout === 1 ? '[&_p]:mx-auto [&_p]:text-white/85 [&>div:last-child]:justify-center' : ''}`}>
+          <div className="text-[12px] font-bold uppercase tracking-[0.2em]" style={{ color: layout === 1 ? '#fff' : c.color }}>{c.sector}</div>
+          <h1 className={`display mt-2 font-bold leading-tight ${layout === 0 ? 'max-w-[440px] text-[38px]' : 'text-[42px]'}`}>{c.tagline}</h1>
+          <p className={`mt-3 text-[15px] ${layout === 0 ? 'max-w-[430px]' : 'max-w-xl'} ${layout === 1 ? '' : 'text-black/65'}`}>Since {c.founded}, {c.name} has served Port Halden from {c.city}. Today we’re {c.employees.toLocaleString()} people strong{c.ticker ? ` and listed as ${c.ticker}` : ''}.</p>
           <div className="mt-6 flex gap-3">
             <A to="/careers" go={go} className="flex items-center gap-1.5 rounded-lg px-5 py-2.5 text-[14px] font-semibold text-white" style={{ background: c.color }}>{jobs ? `See ${jobs} open role${jobs > 1 ? 's' : ''}` : 'Careers'} <ArrowRight size={15} /></A>
-            <A to="/about" go={go} className="rounded-lg border border-black/15 px-5 py-2.5 text-[14px] font-semibold">About us</A>
+            <A to="/about" go={go} className={`rounded-lg border px-5 py-2.5 text-[14px] font-semibold ${layout === 1 ? 'border-white/60' : 'border-black/15 bg-white'}`}>About us</A>
           </div>
         </div>
       </section>

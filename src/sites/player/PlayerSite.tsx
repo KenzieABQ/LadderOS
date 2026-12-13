@@ -1,3 +1,4 @@
+import '../fonts.css';
 import type { ReactNode } from 'react';
 import { useGame } from '../../store/game';
 import type { SiteProps } from '../types';
