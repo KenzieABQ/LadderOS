@@ -1,0 +1,139 @@
+# Ladderbound — progress log
+
+Read this file at the start of every session.
+
+## Architecture (phase 1 plan)
+
+```
+src/
+  config/        every balance number (economy, careers, skills, time, casino, housing…)
+  engine/        pure TypeScript simulation, no React, no DOM
+    rng.ts       seeded generator (state lives in GameState → deterministic)
+    types.ts     GameState and all data models
+    calendar.ts  day ⇄ date, weeks, seasons
+    state.ts     newGame(options) builds the world from a seed
+    time.ts      tick(minutes), sleep(), day/week/season processing
+    actions/     player actions (jobs, work, bank, courses, market, casino…)
+    generators/  seeded content: companies, listings, news, mail, items, casino variants
+    casino/      pure game logic with exact or simulated RTP
+  store/         Zustand stores (game via immer, os windows), storage backend interface
+  os/            Ladder OS shell: boot, setup, top panel, dock, windows, activities, notifications
+  apps/          desktop apps; each registers an AppDefinition in apps/registry.ts
+  sites/         in-game websites; each registers a SiteDefinition in sites/registry.ts
+  ui/            shared widgets (charts, buttons, icons)
+tests/           vitest unit tests (engine, generators, casino RTP ≥ 1M rounds)
+bot/             balance bot (casual / regular / optimiser / gambler, 2,000 days)
+```
+
+### Module system
+- **Apps**: `{ id, name, icon, component, defaultSize, unlock?(state) }` in `apps/registry.ts`.
+- **Sites**: `{ domain, title, brand, searchable, keywords, pages(path) }` in `sites/registry.ts`.
+  The browser resolves `domain/path` to a site page or a 404 page.
+- **Casino games**: engine module + UI component + rules/odds text, listed in `engine/casino/index.ts`.
+- **Work mini-tasks**: one per career path in `apps/work/tasks/`.
+
+### Game loop
+- Clock runs 06:00 → 24:00. At 1x one game minute passes per real second; actions also
+  jump the clock by their duration (shift 8 h, course 2 h, gig 3 h, interview 1 h, apply 20 min).
+  A typical day is ~8 minutes of play. Pause / 1x / 2x / 4x / Sleep.
+- `sleep()` → `advanceDay()`: energy 100, scheduled events, markets, news, weekly (payday,
+  rent, bills, review, goals) every 7 days, season (promotion window, market shift) every 90.
+- All randomness through `state.rng` so the bot and tests are reproducible.
+
+## Status
+
+### Done
+- Phase 1: plan, scaffold, pure TS engine (src/engine) with seeded RNG, all balance numbers in src/config.
+- Phase 2: Ladder OS shell. Boot, login (save slots, import), setup wizard; top panel (Activities, app menu,
+  clock + calendar/notifications popover, speed, sleep, quick settings); dock (pinned/running, badges,
+  intellihide); windows (drag, 8-edge resize, snap left/right/max with preview, minimize/maximize);
+  Activities overview with live windows, 4 workspaces, app/file search; app grid; desktop icons;
+  keyboard shortcuts; themes/accents/wallpapers (some unlocked by milestones); first-week coach card.
+  Apps: Files (real folders, trash/restore, hidden files, rename/move, grid/list), Terminal (40+ commands,
+  history, tab completion), Settings (appearance, sound, time, gameplay, gambling hide switch,
+  performance/clean, saves export/import, accessibility, about), Notes (files in Documents/Notes),
+  Calculator (safe parser), Photos (generated art), Music (procedural Web Audio tracks), Software Center,
+  Calendar (month view, paydays, interviews, reminders), System Monitor (processes, malware), Document viewer.
+
+- Phase 3: Mail (folders, search, star, archive, spam/scam handling, attachments saved to Files, reply
+  choices, compose with replies/bounces, offer/negotiate actions); Browser (tabs, address bar with
+  suggestions, back/forward, history, bookmarks, downloads, saved passwords, page loading speed tied to
+  PC speed, adware popups, per-site 404s, "server not found" with did-you-mean); Quarry search engine
+  (results, news tab, pagination, sponsored labels); Daily Ledger news site; three banks (Harborline,
+  Fernleaf, Granite Peak) with sign-in, statements + disputes, transfers, savings goals, loans, cards,
+  security, fraud report and hidden terms clauses; password reset by mailed code, lockout after 3 tries;
+  three phishing look-alike sites. Unit tests in tests/engine.test.ts.
+
+- Phase 4: job sites Rungs (search, filters, match badges, company pages with reviews, salaries, advice,
+  terms with secret boost code), QuickShift (gigs with diminishing pay, shift listings), Linkwell (account,
+  feed, network, referrals, leaderboard), TaskForge (freelance contracts), a generated careers site for every
+  company (3 layouts). Apply flow: resume → screening questions → skills test → review (cover letter,
+  referral code). Resume Builder (summaries, 4 skills, 8 keywords, trending keywords, strength meter, copy in
+  Files). Interview app (video call, generated face, dress check, timed questions, leave = score so far).
+  Work app: shifts with 6 mini-tasks (service orders, tech tickets, finance invoices, health triage, creative
+  brief, engineering line puzzle), autopilot, mastery ranks, weekly ratings, promotion checklist, gigs,
+  freelance, portfolio, career ladder. Messages app (threads, reply choices, free text). Goals & Profile
+  (net worth, weekly/season goals, milestones, what-to-do-next, skills, achievements, timeline, stats).
+  Guided first session runs end to end (checked in a real browser). Tests in tests/jobs.test.ts.
+
+- Phase 5: Crateful (departments, product pages with reviews, orders with delivery steps, refunds, terms);
+  Swapyard (daily listings, haggling, buyer protection vs direct transfer, auctions settled by a seeded rival
+  bid, seller pages, selling your items, disputes, scams that arrive as replicas); Nestfind (rent and buy,
+  move-in costs, mortgage slider, my home); Wheelhouse (cars, cash or finance, garage, car-vs-transit);
+  Shieldwise (health, contents, vehicle cover, claims); Basketful (food plans, weekly box, recipes);
+  Learnloft (31 courses, daily study sessions with a 3-question check), Apex Certification (licences with
+  timed 8-question exams, a fresh paper per attempt, two-session penalty on failure), Campus Online (MBA);
+  Tickerly (stocks, index funds, bonds, charts, portfolio, activity, Premium at $10k) and CoinCove (coins,
+  risk checkboxes, 1.5% fee); Civic Portal (tax return with education credit, year-to-date estimate,
+  job-seeker allowance, debt relief plan, transit, business permit and company registry, fines, records).
+  Quarry finds products, courses and assets. Checked in a real browser; tests in tests/life.test.ts.
+
+- Phase 6: two fictional casinos, play money only (names checked against real gambling brands).
+  Gilded Gull (gildedgull.bet): Harbour Reels slots (exact RTP from the reel strips), Gull 21 blackjack
+  (blackjack pays 2:1, dealer 22 pushes, basic-strategy tip), Double-Zero Wheel roulette (chip board, animated
+  wheel), Scratch Gulls (three tickets, scratch by click), cashier with an opt-in 30× wagering bonus that terms
+  §14.3 lets you cancel, odds & rules page, terms, play-safe page. Tallwind (tallwind.bet): Kite crash game
+  (auto cash-out), Dice (2–95% chance), Pegfall (12 rows, three risk levels), wallet, published formulas.
+  Engine: pure games in engine/casino/games.ts, seeded actions in play.ts, stakes leave the wallet at once
+  and multi-click rounds (blackjack, kite, scratch) are stored and finished overnight. Shared daily stake limit
+  and win stop by career stage, 1/7/30-day breaks, reality check every 50 rounds, lifetime result on every page.
+  Gambling profit never counts toward milestones or net-worth goals (earnedNetWorth). The Settings switch hides
+  the sites, search results, promo mail and the stats row. tests/casino.test.ts: every game 1M+ rounds within
+  0.92–0.97, plus limits, bonus, break and hide-switch rules. Checked in a real browser.
+
+- Phase 7: Company Console (register a company on the Civic Portal; overview with revenue and profit charts,
+  hiring and letting go, price and marketing, founder's work days that reuse the job mini-tasks, founder
+  salary, capital and dividends, acquisitions). ladderboards.net (7 boards, 20 seeded threads with tips that
+  match the real config, replies from 10 regulars that arrive over game time, new threads, member pages,
+  leaderboard against the rivals) and the hidden back room (password via the hidden .old_notes file or ssh in
+  Terminal; three puzzles: cipher, fine print, the keeper). Legacy: retire after 720 days with $400k earned
+  (or from age 62); progressive inheritance tax; the heir starts at 22 with up to $120k, paid tuition and +5%
+  per generation, up to 5 generations; family history in Goals. Sitesmith Studio + the player's own
+  .ladder website (themes, sections, blog, shop with 5 product kinds, weekly visitors and payouts, small
+  reputation boost; visible in the in-game browser and search once published). Gridcalc (formulas with
+  ranges, IF, comparisons, cycle and error detection; budget and bank statement templates; .grid files;
+  auto-fit columns). Sweep Cleaner (scan, junk, malware, untrusted downloads), LedgerPro (tax estimate,
+  filing, spending and net worth charts), Canvas Studio (draw, save to Pictures, portfolio sessions) and Forge
+  IDE (code files, highlighting, bracket lint, build sessions). Pro apps add small task-score bonuses.
+  Software Center shows why an app is locked. tests/phase7.test.ts (19 tests). Checked in a real browser:
+  every flow above runs with no page errors.
+
+- Phase 8 (in progress): balance bot (bot/run.ts; casual, regular, optimiser and heavy-gambler profiles over
+  2,000 days, 6 seeds × 6 career paths plus debt, recession and job-loss stress runs; all section 16 targets
+  pass: regular median $100k at ~54 h, optimiser fastest ~42 h, stage 6 earliest ~66 h, longest negative-cash
+  stretch 11 days). Balance changes from it: rest days restore health (shifts wear it down), the caregiver
+  perk works, stage pay and experience gates raised, founding needs 180 days at stage 5, company valuation
+  based on profit, headhunter crash fixed. Link checker (scripts/linkcheck.cjs, npm run linkcheck): crawls
+  every in-game site and literal URL in the source; 500+ pages, the only real broken link (fraud alert mail ->
+  harborline.bank/statements) fixed. Apps and sites load lazily (main chunk 1.4 MB -> 320 kB + 302 kB vendor),
+  every window and web page has an error boundary, toasts cap at 3 with an "earlier notifications" pill.
+  Saves: storage access is guarded (the game runs in memory and says so where the browser blocks it), Copy and
+  Paste save text next to Export/Import. npm run build:single makes dist-single/index.html, one self-contained
+  file that opens from disk or in a sandboxed viewer.
+
+### Next
+- Finish phase 8: full link-check run to the end, sound pass, final first-session run, bot re-run, final report.
+
+### Known bugs
+- Late game balloons: founders reach $5–13M by day 2,000.
+- The link checker's crawl tab crashed once near page 500 (crestlinefinancial.com/apply/…); not yet reproduced.

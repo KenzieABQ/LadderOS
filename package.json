@@ -1,0 +1,38 @@
+{
+  "name": "ladderbound",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "build:single": "tsc -b && SINGLE=1 vite build && node scripts/inline.cjs",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:casino": "vitest run tests/casino",
+    "typecheck": "tsc -b",
+    "bot": "tsx bot/run.ts",
+    "linkcheck": "node scripts/linkcheck.cjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "immer": "^11.2.14",
+    "lucide-react": "^1.91.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

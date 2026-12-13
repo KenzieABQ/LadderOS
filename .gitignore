@@ -1,0 +1,7 @@
+node_modules/
+dist/
+dist-single/
+*.zip
+*.tsbuildinfo
+bot/report.json
+.DS_Store

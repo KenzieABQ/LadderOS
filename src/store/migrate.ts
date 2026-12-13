@@ -1,0 +1,22 @@
+import type { GameState } from '../engine/types';
+import { SAVE_VERSION } from '../engine/state';
+
+/** Bring older saves up to date. Fill any missing fields with safe defaults. */
+export function migrate(g: any): GameState {
+  g.version = g.version ?? 1;
+  g.notices = g.notices ?? [];
+  g.rivals = g.rivals ?? [];
+  g.website = g.website ? { posts: [], revenue: 0, history: [], ...g.website, products: (g.website.products ?? []).map((p: any, i: number) => ({ id: 'pr' + i, kind: 'guide', quality: 0.5, sold: 0, created: 1, ...p })) } : null;
+  g.taxYear = { income: 0, withheld: 0, gains: 0, filedYear: 0, owed: 0, history: [], ...(g.taxYear ?? {}) };
+  g.settings = { theme: 'graphite', accent: 'violet', wallpaper: 'dunes', hideGambling: false, sound: true, volume: 0.5, clock24: true, autopilotWork: false, reduceMotion: false, ...(g.settings ?? {}) };
+  g.browser = { history: [], bookmarks: [], downloads: [], savedPasswords: {}, ...(g.browser ?? {}) };
+  g.contracts = g.contracts ?? [];
+  g.businesses = g.businesses ?? [];
+  g.mastery = g.mastery ?? {};
+  g.casino = g.casino ?? {};
+  g.flags = g.flags ?? {};
+  g.family = g.family ?? [];
+  g.forum = { posts: [], threads: [], solved: {}, ...(g.forum ?? {}) };
+  g.version = SAVE_VERSION;
+  return g as GameState;
+}
