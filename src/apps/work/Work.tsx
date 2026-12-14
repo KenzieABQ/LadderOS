@@ -1,12 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Briefcase, Play, FastForward, Zap, Clock, TrendingUp, Award, Hammer, FolderGit2, History, LogOut, CheckCircle2, Circle, Globe, AlertTriangle, Star } from 'lucide-react';
 import { useGame } from '../../store/game';
 import { useOS, type Win } from '../../store/os';
 import { JOB_BY_ID, STAGES } from '../../config/careers';
 import { SKILLS, PATH_NAMES, PATH_COLORS } from '../../config/skills';
-import { GIGS, ENERGY, TIME } from '../../config/economy';
+import { GIGS, ENERGY, TIME, GIG_LIMITS, gigDiminish } from '../../config/economy';
+import { notify } from '../../engine/util';
 import type { CareerPath, GameState } from '../../engine/types';
-import { canWork, workShift, autopilotScore, masteryOf, MASTERY_RANKS, MASTERY_XP, promotionCheck, workOnProject, PROJECT_SESSIONS, shiftEnergy, doGig, gigPay, workContract } from '../../engine/work';
+import { canWork, workShift, masteryOf, MASTERY_RANKS, MASTERY_XP, promotionCheck, workOnProject, PROJECT_SESSIONS, shiftEnergy, gigPay, gigOffers, gigToday, gigRating, recentCount, workContract } from '../../engine/work';
 import { quitJob } from '../../engine/jobs';
 import { company, computerTier, currentStage, playerStage } from '../../engine/jobs';
 import { fmtDate } from '../../engine/calendar';
@@ -88,11 +89,6 @@ function JobTab({ g, onStart }: { g: GameState; onStart: (seed: string) => void 
   const task = TASKS[t.path];
   const nextRankXp = MASTERY_XP[m.rank + 1];
   const inRole = g.time.day - job.stageStartDay;
-  const auto = () => {
-    const r = act((s) => workShift(s, autopilotScore(s), false));
-    setMsg({ ok: r.ok, text: r.message + (r.ok ? ` Score ${Math.round(Number(r.data?.score) * 100)} (autopilot).` : '') });
-    sfx(r.ok ? 'coin' : 'bad');
-  };
   return (
     <div className="space-y-4 p-5">
       <div className="flex items-start gap-4">
@@ -116,7 +112,7 @@ function JobTab({ g, onStart }: { g: GameState; onStart: (seed: string) => void 
         <div className="flex items-center gap-4">
           <div className="flex-1">
             <div className="text-[15px] font-semibold">Today’s shift: {task.name}</div>
-            <div className="text-[12.5px] text-muted">{task.desc} Your score sets your weekly rating, promotions and bonuses.</div>
+            <div className="text-[12.5px] text-muted">{task.desc} Your score sets your weekly rating, promotions and bonuses. Walking out mid-task counts as a zero.</div>
             <div className="mt-2 flex items-center gap-4 text-[12px] text-muted">
               <span className="flex items-center gap-1"><Zap size={12} /> {shiftEnergy(g)} energy</span>
               <span className="flex items-center gap-1"><Clock size={12} /> {t.partTime ? 5 : TIME.durations.shift / 60} hours</span>
@@ -125,7 +121,6 @@ function JobTab({ g, onStart }: { g: GameState; onStart: (seed: string) => void 
           </div>
           <div className="flex flex-col gap-2">
             <button className="btn btn-primary" disabled={!chk.ok} onClick={() => onStart(`${g.seed}-${g.time.day}-${g.stats.shifts}`)}><Play size={14} /> Start shift</button>
-            <button className="btn btn-sm" disabled={!chk.ok} onClick={auto} title="Skip the task: steady but average score"><FastForward size={13} /> Autopilot (~{Math.round(autopilotScore(g) * 100)})</button>
           </div>
         </div>
         {!chk.ok && <div className="mt-3 flex items-center gap-2 rounded-lg bg-surface2 px-3 py-2 text-[12.5px] text-muted"><AlertTriangle size={13} /> {chk.message}</div>}
@@ -171,8 +166,21 @@ function ShiftRunner({ seed, onExit }: { seed: string; onExit: () => void }) {
   const task = TASKS[t.path];
   const [stage, setStage] = useState<'intro' | 'play' | 'result'>('intro');
   const [res, setRes] = useState<{ ok: boolean; text: string; score?: number; pay?: number; xp?: number } | null>(null);
+  // closing the window or leaving mid-task is walking off the job: the shift counts with a score of 0
+  const live = useRef(stage);
+  live.current = stage;
+  useEffect(() => () => {
+    if (live.current === 'play') {
+      useGame.getState().act((s) => {
+        const r = workShift(s, 0);
+        if (r.ok) notify(s, 'You walked off your shift', 'Leaving the task part-way counts as a score of 0 on this week’s rating.', 'bad', 'work');
+        return r;
+      });
+    }
+  }, []);
   const done = (score: number) => {
-    const r = act((s) => workShift(s, score, true));
+    live.current = 'result';
+    const r = act((s) => workShift(s, score));
     setRes({ ok: r.ok, text: r.message, score: Number(r.data?.score ?? score), pay: Number(r.data?.pay ?? 0), xp: Number(r.data?.xp ?? 0) });
     setStage('result');
     sfx(r.ok ? (score >= 0.7 ? 'level' : 'coin') : 'bad');
@@ -204,25 +212,40 @@ function ShiftRunner({ seed, onExit }: { seed: string; onExit: () => void }) {
 }
 
 function GigsTab({ g }: { g: GameState }) {
-  const act = useGame((s) => s.act);
   const open = useOS((s) => s.open);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const stage = Math.max(currentStage(g), playerStage(g));
+  const offers = gigOffers(g);
+  const st = gigToday(g);
+  const rating = gigRating(g);
+  const left = Math.max(0, GIG_LIMITS.perDay - st.done);
   return (
     <div className="p-5">
       <div className="flex items-center justify-between">
-        <div><div className="text-[17px] font-semibold">Gigs</div><div className="text-[12.5px] text-muted">Same-day work from QuickShift, paid instantly. Pay falls if you do many in one week.</div></div>
+        <div><div className="text-[17px] font-semibold">Gigs</div><div className="text-[12.5px] text-muted">Today’s QuickShift board. Each gig is a short task: pay follows how well you do it. {GIG_LIMITS.perDay} gigs a day at most.</div></div>
         <button className="btn btn-sm" onClick={() => open('browser', 'quickshift.work')}><Globe size={13} /> quickshift.work</button>
       </div>
-      {msg && <div className={`mt-3 rounded-lg px-3 py-2 text-[12.5px] ${msg.ok ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'}`}>{msg.text}</div>}
+      <div className="mt-3 grid grid-cols-3 gap-3">
+        <Stat label="Gigs left today" value={`${left}/${GIG_LIMITS.perDay}`} sub="new board every morning" />
+        <Stat label="Rating" value={rating === null ? 'New' : rating.toFixed(1)} sub={rating === null ? 'no reviews yet' : rating < 3 ? 'below 3: clients pay 10% less' : rating >= 4.6 ? 'top rated: +8% pay' : 'out of 5'} />
+        <Stat label="Pay rate" value={`${Math.round(gigDiminish(recentCount(g.stats.gigLog, g.time.day)) * 100)}%`} sub={`${recentCount(g.stats.gigLog, g.time.day)} gigs in 7 days`} />
+      </div>
+      {st.active && (
+        <div className="mt-3 flex items-center gap-3 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-[12.5px]">
+          <AlertTriangle size={14} className="text-accent" /><span className="flex-1">You took a gig for {st.active.client} and haven’t done it yet. Unfinished gigs count as a no-show tonight.</span>
+          <button className="btn btn-primary btn-sm" onClick={() => open('browser', `quickshift.work/gig/${st.active!.offerId}`)}>Continue</button>
+        </div>
+      )}
       <div className="mt-3 space-y-1.5">
-        {GIGS.map((x) => (
-          <div key={x.id} className="flex items-center gap-3 rounded-lg border border-line bg-surface px-3 py-2">
-            <div className="flex-1"><div className="text-[13.5px] font-medium">{x.name}</div><div className="text-[11.5px] text-muted">{SKILLS[x.skill].name} · 3h · {ENERGY.gig} energy</div></div>
-            <div className="w-20 text-right text-[13.5px] font-semibold tnum">${gigPay(g, x.id).toFixed(2)}</div>
-            {stage < x.minStage ? <span className="w-[76px] text-right text-[11.5px] text-muted">Stage {x.minStage}</span> : <button className="btn btn-sm w-[76px]" onClick={() => { const r = act((s) => doGig(s, x.id)); setMsg({ ok: r.ok, text: r.message }); sfx(r.ok ? 'coin' : 'bad'); }}>Do gig</button>}
-          </div>
-        ))}
+        {offers.map((o) => {
+          const x = GIGS.find((y) => y.id === o.gigId)!;
+          const taken = st.taken.includes(o.id);
+          return (
+            <div key={o.id} className="flex items-center gap-3 rounded-lg border border-line bg-surface px-3 py-2">
+              <div className="flex-1"><div className="text-[13.5px] font-medium">{x.name} <span className="text-muted">· {o.client}, {o.where}</span></div><div className="text-[11.5px] text-muted">{o.detail} · {SKILLS[x.skill].name} · 3h · {ENERGY.gig} energy</div></div>
+              <div className="w-28 text-right text-[12.5px] font-semibold tnum">up to ${(gigPay(g, x.id) * 1.3).toFixed(0)}</div>
+              <button className="btn btn-sm w-[86px]" disabled={taken || !left} onClick={() => open('browser', 'quickshift.work')}>{taken ? 'Taken' : 'View'}</button>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

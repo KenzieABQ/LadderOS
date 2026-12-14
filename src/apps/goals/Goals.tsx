@@ -66,7 +66,7 @@ function nextSteps(g: GameState): { text: string; app: string; arg?: string }[] 
   if (unread) out.push({ text: `Read ${unread} unread mail${unread > 1 ? 's' : ''}`, app: 'mail' });
   if (g.job && stage(g) >= 2 && siteFor('learnloft.edu') && !g.enrollments.some((e) => !e.completed)) out.push({ text: 'Take a course to unlock the next job level', app: 'browser', arg: 'learnloft.edu' });
   if (!g.job && g.energy >= 15) out.push({ text: 'Short on money? Do a gig on QuickShift', app: 'browser', arg: 'quickshift.work' });
-  if (g.energy < 15) out.push({ text: 'You’re out of energy. Sleep to start a new day', app: 'calendar' });
+  if (g.energy < 15) out.push({ text: 'You’re out of energy. Go to bed (7 to 9 hours before your alarm is best)', app: 'calendar' });
   return out.slice(0, 5);
 }
 const stage = (g: GameState) => Math.max(currentStage(g), playerStage(g));

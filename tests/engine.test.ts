@@ -109,10 +109,12 @@ describe('time', () => {
     for (let i = 0; i < 7; i++) advanceDay(s);
     expect(rentTx()).toBe(2);
   });
-  it('midnight forces sleep', () => {
+  it('staying up is allowed until 02:00, then you pass out', () => {
     const s = fresh();
     s.time.minute = 23 * 60 + 59;
     tick(s, 2);
+    expect(s.time.day).toBe(1);
+    tick(s, 2 * 60);
     expect(s.time.day).toBe(2);
   });
   it('a long idle run never throws and keeps numbers finite', () => {

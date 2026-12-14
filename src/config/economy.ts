@@ -3,7 +3,10 @@ import type { BankId, Difficulty, Education, ScenarioId, SkillId, Strength } fro
 // ---------------------------------------------------------------- time & energy
 export const TIME = {
   dayStart: 6 * 60, // 06:00
-  dayEnd: 24 * 60, // midnight: forced sleep
+  /** 02:00: anyone still awake passes out wherever they are (see SLEEP). */
+  dayEnd: 26 * 60,
+  /** Shifts and gigs must finish by midnight. */
+  workEnd: 24 * 60,
   minutesPerRealSecond: 1, // at 1x
   realMinutesPerDay: 8, // used by the balance bot to convert days to hours
   week: 7,
@@ -17,7 +20,37 @@ export const TIME = {
  *  skills learn 25% slower and shifts cost more energy. */
 export const HEALTH = { shift: 0.6, restDay: 1.5, low: 30 };
 
-export const ENERGY = { max: 100, shift: 40, course: 20, interview: 15, gig: 15, apply: 5, contract: 20, project: 25, partTimeShift: 30 };
+export const ENERGY = { max: 100, shift: 40, course: 20, interview: 15, gig: 20, apply: 5, contract: 20, project: 25, partTimeShift: 30 };
+
+/**
+ * Sleep. Hours in bed run from bedtime to the alarm. 7 to 9 hours is ideal; less builds sleep debt and
+ * leaves you tired, more leaves you groggy. Morning energy = 100 × quality − 3 per hour of sleep debt.
+ */
+export const SLEEP = {
+  alarm: 7 * 60,
+  alarms: [5 * 60 + 30, 6 * 60, 6 * 60 + 30, 7 * 60, 7 * 60 + 30, 8 * 60, 9 * 60],
+  /** Hours a night that keep sleep debt from growing. */
+  need: 7.5,
+  idealMin: 7,
+  idealMax: 9,
+  /** Quality lost per hour below the ideal range, and per hour above it. */
+  shortLoss: 0.15,
+  longLoss: 0.06,
+  minQuality: 0.35,
+  /** At most this much debt is paid back in one night. */
+  maxRecover: 2.5,
+  debtCap: 24,
+  debtEnergy: 3,
+  maxDebtEnergy: 35,
+  minEnergy: 25,
+  /** Waking alone after passing out at your desk. */
+  passOutLoss: 0.1,
+  passOutLate: 45,
+  latestWake: 11 * 60,
+};
+
+/** QuickShift: a fresh board each morning and a cap on how many gigs one person may take a day. */
+export const GIG_LIMITS = { perDay: 2, boardSize: 3, boardSizeLater: 4 };
 
 export const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

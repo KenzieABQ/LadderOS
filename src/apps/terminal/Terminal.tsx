@@ -11,7 +11,7 @@ import { SKILLS } from '../../config/skills';
 import { JOB_BY_ID, STAGES } from '../../config/careers';
 import { SOFTWARE } from '../../config/catalog';
 import { openListings, titleOf, company, skillMatch, apply, currentStage } from '../../engine/jobs';
-import { sleep } from '../../engine/time';
+import { sleep, planSleep } from '../../engine/time';
 import { fmtDate, fmtTime, money } from '../../engine/calendar';
 import { installSoftware, cleanComputer, computerSpeed } from '../../engine/shop';
 import { netWorth } from '../../engine/progression';
@@ -263,8 +263,13 @@ export function TerminalApp({ win }: { win: Win }) {
         break;
       }
       case 'sleep':
+        if (args[0] !== '--now') {
+          const p = planSleep(g);
+          print(<span className="text-[#9aa3b5]">Bed now: {p.hours}h until the {fmtTime(p.alarm)} alarm, morning energy {p.energy}, sleep debt {p.debt}h.{p.warnings.length ? ' ' + p.warnings.join(' ') : ''} Type <span className="text-[#5af78e]">sleep --now</span> to go to bed.</span>);
+          break;
+        }
         act((s) => sleep(s));
-        print(<span className="text-[#9aa3b5]">zzz… good morning. It is now {fmtDate(useGame.getState().game!.time.day)}.</span>);
+        print(<span className="text-[#9aa3b5]">zzz… good morning. It is now {fmtDate(useGame.getState().game!.time.day)}, energy {useGame.getState().game!.energy}.</span>);
         break;
       case 'mail':
         print(`${unreadCount(g)} unread message(s) in your inbox. Opening Mail...`);

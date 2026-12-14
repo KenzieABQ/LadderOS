@@ -20,7 +20,8 @@ export function fmtDate(day: number, withYear = false): string {
 }
 
 export function fmtTime(minute: number, h24 = true): string {
-  const m = Math.max(0, Math.min(24 * 60 - 1, Math.floor(minute)));
+  // the game day runs past midnight (until 02:00), so wrap rather than clamp
+  const m = ((Math.floor(minute) % 1440) + 1440) % 1440;
   const h = Math.floor(m / 60);
   const mm = String(m % 60).padStart(2, '0');
   if (h24) return `${String(h).padStart(2, '0')}:${mm}`;

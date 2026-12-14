@@ -169,6 +169,32 @@ bot/             balance bot (casual / regular / optimiser / gambler, 2,000 days
     never change scores, a taskbar rank chip, the in-game site ladderleague.live and a public standings page at
     /?league=CODE. 12 new tests (room logic, finish freeze, gifts, referrals, daily scores).
 
+- Phase 11, online matches on Supabase: supabase/ladder_online.sql holds the whole match server as one
+  security-definer function, `public.ladder_online(body)`, over tables that anon users cannot read or write
+  directly. The game calls it through PostgREST with the project's anon key (src/online/config.ts; override
+  with VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY, or `VITE_SUPABASE_URL=off` for the old /api/online server).
+  The room tests run against both servers, and a parity test checks that they give the same answers.
+
+- Phase 12, harder work (from the player's feedback: gigs too easy and too many, sleep free, autopilot):
+  - **Autopilot is gone.** Every shift is the job's task, played by hand. Walking out of a shift still pays the
+    hours but counts as a zero score in the weekly review and earns no mastery. Old saves lose the setting.
+  - **Gigs are games.** Eight short games (src/sites/jobs/gigs): route planning with deadlines, van
+    packing, a group dog walk, street surveys, a flyer round, proofreading with a student, laptop repair and
+    a shoebox of receipts. Pay is `base × (0.3 + 0.8 × score)` plus a tip above 80%; quitting pays nothing.
+  - **Daily board and limit.** QuickShift shows 3 seeded offers a day (4 from stage 2), and a worker can take
+    2 a day. A star rating (average of the last 10 gigs) moves pay by −10% to +8%. A gig is 20 energy and
+    must end by midnight.
+  - **Sleep has a cost.** The Sleep button opens a bedtime panel: hours in bed, wake time, energy, alarm
+    (05:30 to 09:00) and sleep debt. Under 7 hours you start tired and build debt; over 9 hours you wake
+    groggy (less energy than a normal night) and lose the evening. You can stay up past midnight, but at 02:00
+    you pass out wherever you are: worse sleep and a later start. Each hour of debt costs 3 morning energy
+    (up to 35) until hours over 7 a night pay it back; 8 hours of debt also costs health and mood. The terminal's `sleep` shows the plan and `sleep --now` goes to bed.
+  - **Being sick no longer heals you.** Sickness and low health used to raise energy to a floor; they now
+    only cap it.
+  - Balance bot: profiles now play every shift and gig with a skill score and have a bedtime (late nights
+    for casual and gambler players). Regular median 60h, optimiser 41h, all 24 runs reach stage 6, all
+    gamblers lose. 13 new tests (tests/gigs-sleep.test.ts).
+
 ### Next
 - Finish phase 8: full link-check run to the end, sound pass, final first-session run, bot re-run, final report.
 
@@ -185,6 +211,12 @@ bot/             balance bot (casual / regular / optimiser / gambler, 2,000 days
   differently; only the companies and the day-one listings are guaranteed to match.
 - Upstash's free plan allows about 500,000 commands a month; one active player uses roughly 2,000 an hour.
 - The race chart colours the first eight players who joined; players 9 to 12 are drawn in grey.
+
+### Known weak spots (phase 12)
+- Each gig type has one game, so the same gig type plays the same way every time, with new layouts only.
+- Gig scores are worked out in the browser; a player who edits the page can report a perfect score.
+- The bot plays gigs and shifts with a random skill score, not by playing the games themselves, so its hours
+  assume a steady player.
 
 ### Known bugs
 - Late game balloons: founders reach $5–13M by day 2,000.

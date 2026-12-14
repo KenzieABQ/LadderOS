@@ -3,7 +3,7 @@ import { newGame } from '../src/engine/state';
 import type { GameState } from '../src/engine/types';
 import { saveResume, deleteResume, MAX_RESUMES } from '../src/engine/resume';
 import { apply, completeInterview, abandonInterview, acceptOffer, referralCodeValid, listing, titleOf, openListings, negotiate } from '../src/engine/jobs';
-import { workShift, canWork, promotionCheck, promotionWindow, weeklyPayroll, autopilotScore } from '../src/engine/work';
+import { workShift, canWork, promotionCheck, promotionWindow, weeklyPayroll } from '../src/engine/work';
 import { advanceDay } from '../src/engine/time';
 import { cashTotal } from '../src/engine/bank';
 import { JOB_TITLES } from '../src/config/careers';
@@ -115,7 +115,7 @@ describe('guided first session', () => {
     expect(acceptOffer(s, s.offers[0].id).ok).toBe(true);
     expect(s.job).not.toBeNull();
     expect(s.stageReached[1]).toBeDefined();
-    const shift = workShift(s, 0.8, true);
+    const shift = workShift(s, 0.8);
     expect(shift.ok).toBe(true);
     expect(s.job!.earnedThisWeek).toBeGreaterThan(0);
     expect(canWork(s).ok).toBe(false); // one shift a day
@@ -164,7 +164,7 @@ describe('job loop', () => {
       s.flags.lastShiftDay = -1;
       s.energy = 100;
       s.time.minute = 8 * 60;
-      expect(workShift(s, 0.7, false).ok).toBe(true);
+      expect(workShift(s, 0.7).ok).toBe(true);
     }
     const gross = s.job!.earnedThisWeek;
     const before = cashTotal(s);
@@ -196,13 +196,6 @@ describe('job loop', () => {
     expect(s.job!.titleId).toBe(next.id);
     expect(s.job!.pay).toBeGreaterThan(oldPay);
     expect(s.stats.promotions).toBe(1);
-  });
-
-  it('autopilot is mediocre so playing the task matters', () => {
-    const s = hired();
-    const a = autopilotScore(s);
-    expect(a).toBeGreaterThanOrEqual(0.42);
-    expect(a).toBeLessThanOrEqual(0.68);
   });
 
   it('negotiating can raise pay or lose the offer, never both', () => {

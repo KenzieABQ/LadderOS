@@ -14,8 +14,9 @@ export interface Profile {
   /** Mini-task score: mean and spread. */
   task: number;
   taskSd: number;
-  /** Share of shifts played by hand (the rest on autopilot). */
-  manual: number;
+  /** Usual bedtime (minutes after midnight; 1440+ is after midnight), and how often they stay up 90 minutes later. */
+  bedtime: number;
+  lateNights: number;
   /** Raw interview and exam scores. */
   interview: number;
   exam: number;
@@ -50,25 +51,25 @@ export interface Profile {
 export const PROFILES: Profile[] = [
   {
     id: 'casual', label: 'Casual', education: 'highschool', strength: 'people',
-    engaged: 0.45, skip: 0.1, task: 0.56, taskSd: 0.1, manual: 0.35, interview: 0.55, exam: 0.68,
+    engaged: 0.45, skip: 0.1, task: 0.56, taskSd: 0.1, bedtime: 23 * 60 + 30, lateNights: 0.2, interview: 0.55, exam: 0.68,
     tailor: false, appsPerDay: 1, maxPending: 3, minMatch: 0.8, courses: 1, gigsOff: 0, overtime: false,
     invest: 0, bufferWeeks: 2, housing: 'eager', negotiate: 0, hopMargin: 0.15, gamble: 0, found: false, gear: false,
   },
   {
     id: 'regular', label: 'Regular', education: 'college', strength: 'numbers',
-    engaged: 0.85, skip: 0.02, task: 0.7, taskSd: 0.08, manual: 0.8, interview: 0.68, exam: 0.76,
+    engaged: 0.85, skip: 0.02, task: 0.7, taskSd: 0.08, bedtime: 23 * 60, lateNights: 0.08, interview: 0.68, exam: 0.76,
     tailor: true, appsPerDay: 2, maxPending: 5, minMatch: 0.85, courses: 1, gigsOff: 1, overtime: false,
     invest: 0.5, bufferWeeks: 4, housing: 'normal', negotiate: 0.05, hopMargin: 0.1, gamble: 0, found: true, gear: true,
   },
   {
     id: 'optimiser', label: 'Optimiser', education: 'bachelor', strength: 'tinkerer',
-    engaged: 1, skip: 0, task: 0.88, taskSd: 0.05, manual: 1, interview: 0.82, exam: 0.88,
+    engaged: 1, skip: 0, task: 0.88, taskSd: 0.05, bedtime: 22 * 60 + 30, lateNights: 0, interview: 0.82, exam: 0.88,
     tailor: true, appsPerDay: 3, maxPending: 8, minMatch: 0.8, courses: 2, gigsOff: 2, overtime: true,
     invest: 0.8, bufferWeeks: 3, housing: 'frugal', negotiate: 0.08, hopMargin: 0.05, gamble: 0, found: true, gear: true,
   },
   {
     id: 'gambler', label: 'Heavy gambler', education: 'college', strength: 'caregiver',
-    engaged: 0.7, skip: 0.04, task: 0.64, taskSd: 0.09, manual: 0.6, interview: 0.62, exam: 0.72,
+    engaged: 0.7, skip: 0.04, task: 0.64, taskSd: 0.09, bedtime: 23 * 60 + 30, lateNights: 0.25, interview: 0.62, exam: 0.72,
     tailor: true, appsPerDay: 1, maxPending: 4, minMatch: 0.85, courses: 1, gigsOff: 0, overtime: false,
     invest: 0, bufferWeeks: 1, housing: 'normal', negotiate: 0, hopMargin: 0.1, gamble: 1, found: false, gear: false,
   },

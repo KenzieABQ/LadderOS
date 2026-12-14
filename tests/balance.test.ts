@@ -27,7 +27,7 @@ describe('health', () => {
     const s = game();
     giveJob(s);
     const h0 = s.character.health;
-    expect(workShift(s, 0.7, false).ok).toBe(true);
+    expect(workShift(s, 0.7).ok).toBe(true);
     expect(s.character.health).toBeCloseTo(h0 - HEALTH.shift, 5);
     advanceDay(s); // the day after a shift: no recovery
     const h1 = s.character.health;
@@ -42,8 +42,8 @@ describe('health', () => {
     giveJob(b);
     const ha = a.character.health;
     const hb = b.character.health;
-    workShift(a, 0.7, false);
-    workShift(b, 0.7, false);
+    workShift(a, 0.7);
+    workShift(b, 0.7);
     expect(hb - b.character.health).toBeLessThan(ha - a.character.health);
   });
 
@@ -52,7 +52,7 @@ describe('health', () => {
     giveJob(s);
     const start = s.character.health;
     for (let d = 0; d < 70; d++) {
-      if (d % 7 < 5) workShift(s, 0.7, false);
+      if (d % 7 < 5) workShift(s, 0.7);
       advanceDay(s);
     }
     expect(s.character.health).toBeGreaterThan(start - 8);

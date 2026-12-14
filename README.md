@@ -27,6 +27,16 @@ Then open http://localhost:5173.
 | `npm run build` | Production build in `dist/` |
 | `npm run build:single` | One self-contained `dist-single/index.html` that opens straight from disk |
 
+## Work, gigs and sleep
+
+- **Shifts:** every shift is a short task for your career path, played by hand. There is no autopilot.
+- **Gigs (quickshift.work):** a new board of offers every morning, at most 2 gigs a day, each a short game.
+  Pay depends on your score (about 30% of the rate for showing up, the full rate and a tip for great work) and
+  on your star rating. Quitting a gig pays nothing.
+- **Sleep:** the taskbar's Sleep button opens a bedtime panel with your alarm and sleep debt. 7 to 9 hours is
+  ideal. Short nights build debt that lowers morning energy, long nights leave you groggy, and at 02:00 you
+  pass out wherever you are.
+
 ## Online matches
 
 Pick **Online match** on the sign-in screen to create a match or join one with its six-character code. Every

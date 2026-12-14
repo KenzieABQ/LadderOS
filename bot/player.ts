@@ -1,6 +1,6 @@
 // The balance bot's player: plays one game day at a time through the same engine calls the UI uses.
 import {
-  advanceDay, waitUntil, openListings, apply, completeInterview, acceptOffer, negotiate, workShift, canWork, autopilotScore,
+  advanceDay, waitUntil, openListings, apply, completeInterview, acceptOffer, negotiate, workShift, canWork, sleep, gigOffers, gigToday,
   nextTitle, requirements, skillMatch, dressLevel, computerTier, currentStage, playerStage, enroll, studySession, canStudy,
   examReady, takeExam, courseUnlocked, doGig, gigPay, workOnProject, buyCatalog, moveHousing, setFoodPlan, openBroker,
   buyAsset, sellAsset, portfolioValue, cashTotal, weeklyCostTotal, pendingReturn, fileTaxes, educationCredit, canFound,
@@ -278,7 +278,7 @@ function runPlan(s: GameState, c: Ctx, acts: Act[]) {
   const ivToday = () => s.interviews.some((i) => i.status === 'scheduled' && i.day === s.time.day);
   for (const a of acts) {
     attendInterviews(s, c, a.minutes);
-    if (s.time.minute + a.minutes > TIME.dayEnd) continue;
+    if (s.time.minute + a.minutes > Math.min(TIME.workEnd, c.p.bedtime)) continue;
     if (s.energy < a.energy + (ivToday() ? ENERGY.interview : 0)) continue;
     a.run();
   }
@@ -295,7 +295,7 @@ function shouldWork(s: GameState, c: Ctx) {
 export function playDay(s: GameState, c: Ctx) {
   const { p, r } = c;
   if (s.gameOver) return;
-  if (r.chance(p.skip)) { advanceDay(s); return; }
+  if (r.chance(p.skip)) { goToBed(s, c); return; }
   const engaged = r.chance(p.engaged);
   const day = s.time.day;
 
@@ -317,8 +317,7 @@ export function playDay(s: GameState, c: Ctx) {
   const working = shouldWork(s, c);
   if (working) {
     const t = JOB_BY_ID[s.job!.titleId];
-    const manual = r.chance(p.manual);
-    acts.push({ minutes: t.partTime ? 300 : TIME.durations.shift, energy: 40, run: () => workShift(s, manual ? score(r, p.task, p.taskSd) : autopilotScore(s), manual) });
+    acts.push({ minutes: t.partTime ? 300 : TIME.durations.shift, energy: 40, run: () => workShift(s, score(r, p.task, p.taskSd)) });
   }
   if (s.businesses.length) acts.push({ minutes: TIME.durations.shift, energy: ENERGY.shift, run: () => founder(s, c) });
   if (engaged) {
@@ -333,19 +332,27 @@ export function playDay(s: GameState, c: Ctx) {
     for (let i = 0; i < gigs; i++) {
       acts.push({ minutes: TIME.durations.gig, energy: ENERGY.gig, run: () => {
         if (s.character.health < HEALTH.low + 5 && cashTotal(s) > 0) return;
-        const g = GIGS.filter((x) => x.minStage <= stage).sort((a, b) => gigPay(s, b.id) - gigPay(s, a.id))[0];
-        doGig(s, g.id);
+        const taken = gigToday(s).taken;
+        const o = gigOffers(s).filter((x) => !taken.includes(x.id) && GIGS.find((g) => g.id === x.gigId)!.minStage <= stage).sort((a, b) => gigPay(s, b.gigId) - gigPay(s, a.gigId))[0];
+        if (o) doGig(s, o.id, score(r, p.task, p.taskSd));
       } });
     }
   } else if (r.chance(0.3)) {
     acts.push({ minutes: TIME.durations.apply, energy: ENERGY.apply, run: () => applyForJobs(s, c, 1) });
   }
-  if (!s.job && !engaged) acts.push({ minutes: TIME.durations.gig, energy: ENERGY.gig, run: () => doGig(s, 'gig_delivery') });
+  if (!s.job && !engaged) acts.push({ minutes: TIME.durations.gig, energy: ENERGY.gig, run: () => { const o = gigOffers(s).find((x) => !gigToday(s).taken.includes(x.id)); if (o) doGig(s, o.id, score(r, p.task, p.taskSd)); } });
   runPlan(s, c, acts);
   if (engaged || r.chance(0.5)) gamble(s, c);
   if (engaged && !s.businesses.length) founder(s, c);
   handleOffers(s, c);
-  advanceDay(s);
+  goToBed(s, c);
+}
+
+/** Evenings pass until bedtime; some nights run late. Sleep then sets tomorrow's energy. */
+function goToBed(s: GameState, c: Ctx) {
+  const bed = c.p.bedtime + (c.r.chance(c.p.lateNights) ? 90 : 0);
+  if (s.time.minute < bed) s.time.minute = Math.min(bed, TIME.dayEnd - 1);
+  sleep(s);
 }
 
 /** The guided first session, as a new player would do it. */
@@ -359,5 +366,5 @@ export function firstSession(s: GameState, c: Ctx) {
   handleOffers(s, c);
   const o = s.offers.find((x) => x.status === 'open');
   if (o) acceptOffer(s, o.id);
-  if (s.job && canWork(s).ok) workShift(s, 0.7, true);
+  if (s.job && canWork(s).ok) workShift(s, 0.7);
 }

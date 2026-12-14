@@ -41,7 +41,7 @@ const SECTIONS: SectionDef[] = [
   { id: 'performance', name: 'Performance', glyph: 'performance', desc: 'Computer speed, junk files and malware', group: 'System' },
   { id: 'saves', name: 'Saves & Backup', glyph: 'storage', desc: 'Save now, export and import', group: 'System' },
   { id: 'about', name: 'System Info', glyph: 'info', desc: 'Windoes edition and your hardware', group: 'System' },
-  { id: 'gameplay', name: 'Gameplay', glyph: 'gamepad', desc: 'Autopilot, tutorial and difficulty', group: 'Game' },
+  { id: 'gameplay', name: 'Gameplay', glyph: 'gamepad', desc: 'Tutorial and difficulty', group: 'Game' },
   { id: 'privacy', name: 'Privacy & Gambling', glyph: 'privacy', desc: 'Hide casinos, ads and promo mail', group: 'Game' },
 ];
 const GROUPS: SectionDef['group'][] = ['Personalisation', 'System', 'Game'];
@@ -274,9 +274,6 @@ function GameplaySection() {
   return (
     <>
       <Group>
-        <Row title="Work autopilot" desc="Skip the work mini-task and get a steady score (lower than doing it well, and slower XP).">
-          <Toggle on={settings.autopilotWork} onChange={(v) => set('autopilotWork', v)} />
-        </Row>
         <Row title="Difficulty" desc={`Bills ×${DIFFICULTY[g.difficulty].costMult}, pay ×${DIFFICULTY[g.difficulty].payMult}. Chosen when the life started.`}>
           <span className="chip capitalize">{g.difficulty}</span>
         </Row>

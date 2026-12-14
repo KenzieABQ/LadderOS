@@ -64,7 +64,7 @@ export const TUTORIAL_STEPS: Step[] = [
   },
   {
     title: 'Plan your first week',
-    text: 'Open Goals & Profile to see this week’s goals and the road to your first $1,000. Then sleep when you run out of energy.',
+    text: 'Open Goals & Profile to see this week’s goals and the road to your first $1,000. When the day is done, use Sleep on the taskbar: aim for 7 to 9 hours before your alarm.',
     done: (g) => !!g.flags.goalsSeen,
     cta: 'Open Goals',
     go: (open) => open('goals'),

@@ -4,9 +4,10 @@ import { useGame } from '../../store/game';
 import type { SiteProps } from '../types';
 import type { GameState } from '../../engine/types';
 import { A, NotFound, usd } from '../kit';
-import { GIGS, ENERGY, TIME, gigDiminish } from '../../config/economy';
+import { GIGS, ENERGY, TIME, GIG_LIMITS, gigDiminish } from '../../config/economy';
 import { SKILLS } from '../../config/skills';
-import { doGig, gigPay, recentCount } from '../../engine/work';
+import { gigPay, recentCount, gigOffers, gigToday, gigRating, ratingMult, canTakeGig, startGig } from '../../engine/work';
+import { GigRunner, GIG_GAMES, Stars } from './gigs';
 import { openListings, titleOf, company, currentStage, playerStage } from '../../engine/jobs';
 import { fmtDate } from '../../engine/calendar';
 import { ApplyFlow, ApplicationsList, MatchBadge, Requirements, ago, payLabel } from './common';
@@ -22,7 +23,8 @@ export function QuickShiftSite(p: SiteProps) {
   const g = useGame((s) => s.game!);
   const parts = path.split('/').filter(Boolean);
   let page;
-  if (path === '/') page = <Gigs g={g} />;
+  if (path === '/') page = <Gigs g={g} go={go} />;
+  else if (parts[0] === 'gig' && parts[1]) page = <GigRunner offerId={parts[1]} go={go} />;
   else if (path === '/shifts') page = <Shifts g={g} go={go} />;
   else if (parts[0] === 'shift' && parts[1]) page = <Shift g={g} id={parts[1]} go={go} />;
   else if (path === '/applications') page = <div className="mx-auto max-w-[760px] px-5 py-6"><h1 className="mb-4 text-[22px] font-black">My shift applications</h1><ApplicationsList go={go} color={C} jobUrl={(id) => '/shift/' + id} /></div>;
@@ -45,55 +47,74 @@ export function QuickShiftSite(p: SiteProps) {
   );
 }
 
-function Gigs({ g }: { g: GameState }) {
+function Gigs({ g, go }: { g: GameState; go: (u: string) => void }) {
   const act = useGame((s) => s.act);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
   const stage = Math.max(currentStage(g), playerStage(g));
   const recent = recentCount(g.stats.gigLog, g.time.day);
   const mult = gigDiminish(recent);
-  const run = (id: string) => {
-    const r = act((s) => doGig(s, id));
-    setMsg({ ok: r.ok, text: r.message });
-    sfx(r.ok ? 'coin' : 'bad');
+  const offers = gigOffers(g);
+  const st = gigToday(g);
+  const rating = gigRating(g);
+  const left = Math.max(0, GIG_LIMITS.perDay - st.done);
+  const take = (id: string) => {
+    const r = act((s) => startGig(s, id));
+    if (!r.ok) { setMsg(r.message); sfx('bad'); return; }
+    sfx('click');
+    go('/gig/' + id);
   };
   return (
-    <div className="mx-auto max-w-[860px] px-5 py-6">
-      <div className="mb-4 flex items-end justify-between">
+    <div className="mx-auto max-w-[880px] px-5 py-6">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[26px] font-black">Gigs near you</h1>
-          <div className="text-[13.5px] text-black/60">Each gig takes about {TIME.durations.gig / 60} hours and {ENERGY.gig} energy. Paid the moment you finish.</div>
+          <h1 className="text-[26px] font-black">Today’s gigs</h1>
+          <div className="text-[13.5px] text-black/60">A fresh board every morning. Each gig is about {TIME.durations.gig / 60} hours and {ENERGY.gig} energy, and pay depends on how well you do the job.</div>
         </div>
-        <div className="rounded-xl bg-white px-4 py-2 text-right text-[12px] shadow-sm">
-          <div className="font-bold">{recent} gig{recent === 1 ? '' : 's'} in the last 7 days</div>
-          <div className={mult < 1 ? 'text-[#b4235a]' : 'text-black/60'}>Pay rate {Math.round(mult * 100)}%{mult < 1 ? ' (fewer good gigs left this week)' : ''}</div>
+        <div className="flex gap-2 text-[12px]">
+          <div className="rounded-xl bg-white px-3.5 py-2 shadow-sm"><div className="font-black">{left} of {GIG_LIMITS.perDay} left today</div><div className="text-black/55">daily limit per worker</div></div>
+          <div className="rounded-xl bg-white px-3.5 py-2 shadow-sm"><div className="flex items-center gap-1.5 font-black">{rating === null ? 'New worker' : <><Stars value={rating} size={12} /> {rating.toFixed(1)}</>}</div><div className="text-black/55">{rating === null ? 'no reviews yet' : ratingMult(g) < 1 ? 'low rating: −10% pay' : ratingMult(g) > 1 ? 'top rated: +8% pay' : 'your rating'}</div></div>
+          <div className="rounded-xl bg-white px-3.5 py-2 shadow-sm"><div className={`font-black ${mult < 1 ? 'text-[#b4235a]' : ''}`}>Pay rate {Math.round(mult * 100)}%</div><div className="text-black/55">{recent} gig{recent === 1 ? '' : 's'} in 7 days</div></div>
         </div>
       </div>
-      {msg && <div className={`mb-4 rounded-xl px-4 py-2.5 text-[13.5px] font-semibold ${msg.ok ? 'bg-[#e3f8ea] text-[#156b39]' : 'bg-[#ffe5ec] text-[#a3133f]'}`}>{msg.text}</div>}
+      {st.active && (
+        <div className="mb-4 flex items-center gap-3 rounded-2xl px-4 py-3 text-[13.5px] font-bold text-white" style={{ background: C }}>
+          <Clock size={16} /> <span className="flex-1">You’re booked with {st.active.client}. Finish it today: an unfinished gig is a no-show.</span>
+          <A to={'/gig/' + st.active.offerId} go={go} className="rounded-full px-4 py-1.5 text-[13px] font-black text-[#1d1530]" style={{ background: Y }}>Continue gig</A>
+        </div>
+      )}
+      {!left && !st.active && <div className="mb-4 rounded-xl bg-[#fff6d6] px-4 py-2.5 text-[13.5px] font-semibold text-[#7a5a00]">That’s your {GIG_LIMITS.perDay} gigs for today. New gigs go up tomorrow morning.</div>}
+      {msg && <div className="mb-4 rounded-xl bg-[#ffe5ec] px-4 py-2.5 text-[13.5px] font-semibold text-[#a3133f]">{msg}</div>}
       <div className="grid grid-cols-2 gap-3">
-        {GIGS.map((x) => {
+        {offers.map((o) => {
+          const x = GIGS.find((y) => y.id === o.gigId)!;
           const Icon = ICONS[x.id] ?? Zap;
-          const locked = stage < x.minStage;
-          const pay = gigPay(g, x.id);
+          const taken = st.taken.includes(o.id);
+          const base = gigPay(g, x.id) * ratingMult(g);
+          const chk = canTakeGig(g, o.id);
           return (
-            <div key={x.id} className={`relative overflow-hidden rounded-2xl bg-white p-4 shadow-sm ${locked ? 'opacity-60' : ''}`}>
+            <div key={o.id} className={`relative overflow-hidden rounded-2xl bg-white p-4 shadow-sm ${taken ? 'opacity-60' : ''}`}>
               <div className="flex items-start gap-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl" style={{ background: '#efe7ff', color: C }}><Icon size={22} /></div>
-                <div className="flex-1">
+                <div className="min-w-0 flex-1">
                   <div className="text-[15px] font-bold">{x.name}</div>
-                  <div className="text-[12px] text-black/60">Builds {SKILLS[x.skill].name} · {g.skills[x.skill].level >= 10 ? 'skill bonus active' : 'higher skill pays more'}</div>
+                  <div className="text-[12px] text-black/60">{o.client} · {o.where}</div>
                 </div>
-                <div className="text-right"><div className="text-[18px] font-black" style={{ color: C }}>{usd(pay)}</div><div className="text-[11px] text-black/50">base ${x.pay}</div></div>
+                <div className="text-right"><div className="text-[17px] font-black" style={{ color: C }}>{usd(base * 0.3)}–{usd(base * 1.3)}</div><div className="text-[11px] text-black/50">by how well you do</div></div>
               </div>
+              <div className="mt-2 text-[12.5px]">{o.detail}</div>
+              <div className="mt-1 text-[11.5px] text-black/50">Task: {GIG_GAMES[x.id]?.title} · builds {SKILLS[x.skill].name}</div>
               <div className="mt-3 flex items-center justify-between text-[12px] text-black/60">
                 <span className="flex items-center gap-3"><span className="flex items-center gap-1"><Clock size={12} /> 3h</span><span className="flex items-center gap-1"><Zap size={12} /> {ENERGY.gig}</span></span>
-                {locked ? <span className="flex items-center gap-1 font-bold"><Lock size={12} /> Unlocks at career stage {x.minStage}</span> : <button className="rounded-full px-4 py-1.5 text-[13px] font-black text-[#1d1530]" style={{ background: Y }} onClick={() => run(x.id)}>Take gig</button>}
+                {taken ? <span className="font-black">{st.active?.offerId === o.id ? 'In progress' : 'Done'}</span>
+                  : <button className="rounded-full px-4 py-1.5 text-[13px] font-black text-[#1d1530] disabled:opacity-40" style={{ background: Y }} disabled={!chk.ok} title={chk.ok ? '' : chk.message} onClick={() => take(o.id)}>Take gig</button>}
               </div>
             </div>
           );
         })}
       </div>
+      {stage < 2 && <div className="mt-3 flex items-center gap-2 text-[12.5px] text-black/55"><Lock size={13} /> Tutoring, laptop repair and bookkeeping gigs appear once you reach career stage 2.</div>}
       <div className="mt-5 rounded-2xl border-2 border-dashed border-[#6d28d9]/30 p-4 text-[13px]">
-        <b>Why does pay drop if I do lots of gigs?</b> The best-paid gigs go first. After a few in one week you get the leftovers. A real job pays more per hour once you have one: gigs are for filling gaps.
+        <b>How pay works.</b> Turning up earns about 30% of the rate; great work earns the full rate and a tip. Leaving a gig half-done is a no-show: no pay and a 1-star review. The best gigs go first, so pay falls the more gigs you take in a week. Gigs fill gaps: a real job pays more.
       </div>
     </div>
   );
@@ -167,8 +188,8 @@ function Earnings({ g }: { g: GameState }) {
 
 function How() {
   const steps = [
-    ['Pick a gig', 'Every gig shows the pay, time and energy before you start.'],
-    ['Do the work', 'The gig takes a few hours of your day. Better skills earn a bonus.'],
+    ['Pick a gig', 'A new board each morning. You can take two gigs a day.'],
+    ['Do the work', 'Every gig is a short task. Your score sets the pay, a tip and your star rating.'],
     ['Get paid instantly', 'Money lands in your main bank account the moment you finish.'],
   ];
   return (
@@ -179,7 +200,10 @@ function How() {
       </div>
       <div className="mt-5 space-y-3 rounded-2xl bg-white p-5 text-[13.5px] leading-relaxed shadow-sm">
         <div className="flex items-center gap-2 font-bold"><CircleHelp size={16} /> Fair pay promise</div>
-        <p>Pay drops by about 12% for each gig you took in the last 7 days, down to a floor of 30%. The first gigs of a week are the best ones.</p>
+        <p>Each worker can take {GIG_LIMITS.perDay} gigs a day from that morning’s board. Gigs must finish by midnight.</p>
+        <p>Pay follows your work: about 30% of the rate for turning up, the full rate for great work, and tips for excellent work. Leaving a gig half-done pays nothing and earns a 1-star review.</p>
+        <p>Your star rating is the average of your last 10 reviews. Below 3 stars clients pay 10% less; 4.6 stars and up earns 8% more.</p>
+        <p>Pay also drops by about 12% for each gig you took in the last 7 days, down to a floor of 30%. The first gigs of a week are the best ones.</p>
         <p>Some gigs need experience: tutoring, laptop repair and bookkeeping unlock once you reach career stage 2.</p>
         <p>We never ask workers to pay to join. Anyone who asks for a “starter kit fee” is not from QuickShift.</p>
       </div>

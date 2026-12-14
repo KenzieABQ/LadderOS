@@ -7,8 +7,8 @@ import { useGame, useG } from '../store/game';
 import { appRegistry, appList, appAvailable } from '../apps/registry';
 import { fmtDate, fmtTime, dateOf, money, daysToWeekEnd, shortMoney } from '../engine/calendar';
 import { cashTotal } from '../engine/bank';
-import { sleep, canSleep } from '../engine/time';
-import { MONTHS, WEEKDAYS } from '../config/economy';
+import { sleep, planSleep, setAlarm, sleepState } from '../engine/time';
+import { MONTHS, WEEKDAYS, SLEEP } from '../config/economy';
 import { JOB_BY_ID } from '../config/careers';
 import { useNotifHistory } from './Toasts';
 import { Avatar } from '../ui/common';
@@ -228,7 +228,7 @@ function Clock() {
   const minute = useG((g) => g.time.minute);
   const clock24 = useG((g) => g.settings.clock24);
   const unseen = useNotifHistory((s) => s.unseen);
-  const d = dateOf(day);
+  const d = dateOf(minute >= 24 * 60 ? day + 1 : day);
   return (
     <button onClick={() => os.setPopover('calendar')} className={`tb-btn relative flex-col justify-center px-3 leading-tight ${os.popover === 'calendar' ? 'tb-on' : ''}`} title={`${WEEKDAYS[d.weekday]}day ${fmtDate(day)} · Notifications`}>
       <span className="text-[11.5px] tnum">{fmtTime(minute, clock24)}</span>
@@ -387,7 +387,7 @@ function StartMenu({ onLogout }: { onLogout: () => void }) {
           {power && (
             <Menu className="!w-52" style={{ bottom: 46, right: 20 }}>
               <MenuItem icon="save" onClick={async () => { await save(); setPower(false); sfx('good'); }}>Save now</MenuItem>
-              <MenuItem icon="moon" onClick={() => { act((s) => sleep(s)); os.setPopover(null); sfx('open'); }}>Sleep until tomorrow</MenuItem>
+              <MenuItem icon="moon" onClick={() => { setPower(false); os.setPopover(null); window.dispatchEvent(new Event('ladder:bedtime')); }}>Go to bed…</MenuItem>
               <MenuSeparator />
               <MenuItem icon="power" onClick={() => { os.setPopover(null); onLogout(); }}>Sign out</MenuItem>
             </Menu>
@@ -400,36 +400,60 @@ function StartMenu({ onLogout }: { onLogout: () => void }) {
 
 function SleepButton() {
   const act = useGame((s) => s.act);
-  const [confirm, setConfirm] = useState(false);
-  const early = useG((g) => canSleep(g).message === 'early');
+  const [open, setOpen] = useState(false);
+  const minute = useG((g) => g.time.minute);
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener('ladder:bedtime', show);
+    return () => window.removeEventListener('ladder:bedtime', show);
+  }, []);
   return (
     <div className="relative">
-      <button
-        title="Sleep (end the day)"
-        onClick={() => {
-          if (early && !confirm) return setConfirm(true);
-          setConfirm(false);
-          act((s) => sleep(s));
-          sfx('open');
-        }}
-        className="tb-btn gap-1.5 px-2.5"
-      >
+      <button title="Go to bed (end the day)" onClick={() => setOpen((v) => !v)} className={`tb-btn gap-1.5 px-2.5 ${open ? 'tb-on' : ''}`}>
         <Moon size={14} />
-        <span className="text-[11.5px]">Sleep</span>
+        <span className="text-[11.5px]">{minute >= 22 * 60 ? 'Bedtime' : 'Sleep'}</span>
       </button>
-      {confirm && (
-        <Flyout title="Sleep" icon="moon" className="anim-flyout absolute bottom-[44px] right-0 z-[9600] w-72">
-          <div className="flex gap-3 p-3">
-            <Glossy name="moon" size={32} />
-            <div className="text-[12px] leading-relaxed">You still have energy and time today. Sleeping now skips straight to tomorrow morning.</div>
-          </div>
-          <div className="flex justify-end gap-2 border-t border-line bg-surface px-3 py-2">
-            <button className="btn btn-sm" onClick={() => setConfirm(false)}>Not yet</button>
-            <button className="btn btn-primary btn-sm" onClick={() => { setConfirm(false); act((s) => sleep(s)); sfx('open'); }}>Sleep</button>
-          </div>
-        </Flyout>
-      )}
+      {open && <BedtimeFlyout onClose={() => setOpen(false)} onSleep={() => { setOpen(false); act((s) => sleep(s)); sfx('open'); }} />}
     </div>
+  );
+}
+
+/** Going to bed is a choice with a cost: the panel shows what tonight's sleep will do before you commit. */
+function BedtimeFlyout({ onClose, onSleep }: { onClose: () => void; onSleep: () => void }) {
+  const act = useGame((s) => s.act);
+  const g = useG((x) => x);
+  const p = planSleep(g);
+  const debt0 = sleepState(g).debt;
+  const hh = Math.floor(p.hours);
+  const mm = Math.round((p.hours - hh) * 60);
+  const tone = p.kind === 'ideal' ? '#2fb873' : p.kind === 'long' || p.kind === 'short' ? '#f0a33a' : '#ef4f5f';
+  const label = { ideal: 'A good night', short: 'A short night', exhausted: 'Far too little sleep', long: 'More than you need', overslept: 'Way too much sleep' }[p.kind];
+  return (
+    <Flyout title="Go to bed" icon="moon" className="anim-flyout absolute bottom-[44px] right-0 z-[9600] w-[330px]">
+      <div className="space-y-3 p-3 text-[12px]">
+        <div className="flex items-center gap-3">
+          <Glossy name="moon" size={34} />
+          <div className="flex-1">
+            <div className="text-[13px] font-bold" style={{ color: tone }}>{label}</div>
+            <div className="text-muted">{hh}h{mm ? ` ${String(mm).padStart(2, '0')}m` : ''} in bed · up at {fmtTime(p.wake)}{p.wake > p.alarm ? ' (late)' : ''}</div>
+          </div>
+          <div className="text-right"><div className="text-[20px] font-bold tnum" style={{ color: p.energy >= 85 ? '#2fb873' : p.energy >= 60 ? '#f0a33a' : '#ef4f5f' }}>{p.energy}</div><div className="text-[10.5px] text-muted">energy</div></div>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-muted">Alarm</span>
+          <select className="input !h-7 !w-auto !py-0 text-[12px]" value={p.alarm} onChange={(e) => act((s) => setAlarm(s, Number(e.target.value)), { quiet: true })}>
+            {SLEEP.alarms.map((a) => <option key={a} value={a}>{fmtTime(a)}</option>)}
+          </select>
+          <span className="ml-auto text-muted">Sleep debt {debt0}h → <b className={p.debt > debt0 ? 'text-danger' : p.debt < debt0 ? 'text-success' : ''}>{p.debt}h</b></span>
+        </div>
+        {p.warnings.length > 0 && <ul className="space-y-1">{p.warnings.map((w) => <li key={w} className="flex gap-1.5"><span style={{ color: tone }}>•</span>{w}</li>)}</ul>}
+        <div className="rounded-[3px] bg-surface2 px-2.5 py-2 text-[11px] leading-relaxed text-muted">7 to 9 hours is ideal. Going to bed early wastes the evening and leaves you groggy; staying up late builds sleep debt. At 02:00 you pass out wherever you are.</div>
+      </div>
+      <div className="flex justify-end gap-2 border-t border-line bg-surface px-3 py-2">
+        <button className="btn btn-sm" onClick={onClose}>Not yet</button>
+        <button className="btn btn-primary btn-sm" onClick={onSleep}>Sleep now</button>
+      </div>
+    </Flyout>
   );
 }
 
@@ -587,7 +611,7 @@ function QuickSettings({ onLogout }: { onLogout: () => void }) {
           <Tile on={g.settings.sound} icon="sound" label="Sound" sub={g.settings.sound ? 'On' : 'Muted'} onClick={() => act((s) => { s.settings.sound = !s.settings.sound; }, { quiet: true })} />
           <Tile on={dark} icon="moon" label="Dark mode" sub={dark ? 'On' : 'Off'} onClick={() => act((s) => { s.settings.theme = dark ? 'daylight' : 'graphite'; }, { quiet: true })} />
           <Tile on={!g.settings.hideGambling} icon="gamepad" label="Casinos" sub={g.settings.hideGambling ? 'Hidden' : 'Shown'} onClick={() => act((s) => { s.settings.hideGambling = !s.settings.hideGambling; }, { quiet: true })} />
-          <Tile on={g.settings.autopilotWork} icon="bolt" label="Autopilot" sub={g.settings.autopilotWork ? 'On' : 'Off'} onClick={() => act((s) => { s.settings.autopilotWork = !s.settings.autopilotWork; }, { quiet: true })} />
+          <Tile on={sleepState(g).debt >= 3} icon="clock" label="Alarm" sub={`${fmtTime(sleepState(g).alarm)}${sleepState(g).debt ? ` · owe ${sleepState(g).debt}h` : ''}`} onClick={() => act((s) => { const a = SLEEP.alarms; setAlarm(s, a[(a.indexOf(sleepState(s).alarm) + 1) % a.length]); }, { quiet: true })} />
           <Tile icon="save" label="Save now" onClick={() => { save(); sfx('good'); }} />
           <Tile icon="appearance" label="Personalise" onClick={() => go('settings', 'appearance')} />
           <Tile icon="monitor" label="Task Manager" onClick={() => go('monitor')} />
