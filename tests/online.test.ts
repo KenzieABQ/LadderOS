@@ -2,14 +2,33 @@ import { describe, expect, it } from 'vitest';
 import { handleOnline, memoryStore, OnlineError, type RoomView, type InboxItem } from '../api/online';
 
 type Joined = RoomView & { me: { id: string; token: string } };
+type Call = (body: Record<string, unknown>, now?: number) => Promise<unknown>;
 
-async function room(mode: 'ffa' | 'teams' = 'ffa') {
-  const st = memoryStore();
-  const host = (await handleOnline(st, { action: 'create', name: 'Ana', mode, endDay: 60, teams: ['Red', 'Blue'] }, 1000)) as Joined;
-  return { st, host, code: host.room.code };
-}
+// The same rules run in two places: api/online.ts (dev server and Vercel) and supabase/ladder_online.sql
+// (the hosted game on Supabase). Every room test runs against both. The SQL side needs a local Postgres with
+// that file and tests/sql/ladder_test_hooks.sql loaded, served by PostgREST at LADDER_PGRST_URL (see README).
+const PGRST = process.env.LADDER_PGRST_URL;
+const BACKENDS: { name: string; fresh: () => Call }[] = [
+  { name: 'api/online.ts', fresh: () => { const st = memoryStore(); return (b, now) => handleOnline(st, b, now); } },
+  ...(PGRST ? [{
+    name: 'supabase/ladder_online.sql',
+    fresh: (): Call => async (body, now) => {
+      const r = await fetch(`${PGRST}/rpc/ladder_online_test`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ body, now_ms: now ?? null }) });
+      const j = (await r.json()) as Record<string, unknown>;
+      if (!r.ok) throw new Error(`PostgREST ${r.status}: ${JSON.stringify(j)}`);
+      if (j && typeof j.error === 'string') throw new OnlineError(Number(j.status) || 400, j.error);
+      return j;
+    },
+  }] : []),
+];
 
-describe('online matches', () => {
+describe.each(BACKENDS)('online matches ($name)', ({ fresh }) => {
+  async function room(mode: 'ffa' | 'teams' = 'ffa') {
+    const call = fresh();
+    const host = (await call({ action: 'create', name: 'Ana', mode, endDay: 60, teams: ['Red', 'Blue'] }, 1000)) as Joined;
+    return { call, host, code: host.room.code };
+  }
+
   it('creates a room with a 6-character code, a seed and the host in it', async () => {
     const { host } = await room();
     expect(host.room.code).toMatch(/^[A-Z2-9]{6}$/);
@@ -22,19 +41,19 @@ describe('online matches', () => {
   });
 
   it('lets others join, refuses duplicate names and unknown codes', async () => {
-    const { st, code } = await room();
-    const b = (await handleOnline(st, { action: 'join', code, name: 'Ben' }, 2000)) as Joined;
+    const { call, code } = await room();
+    const b = (await call({ action: 'join', code, name: 'Ben' }, 2000)) as Joined;
     expect(b.players.map((p) => p.name)).toEqual(['Ana', 'Ben']);
-    await expect(handleOnline(st, { action: 'join', code, name: 'ana' })).rejects.toThrow(/already uses/);
-    await expect(handleOnline(st, { action: 'join', code: 'ZZZZZZ', name: 'Cy' })).rejects.toBeInstanceOf(OnlineError);
-    await expect(handleOnline(st, { action: 'sync', code, id: b.me.id, token: 'wrong' })).rejects.toThrow(/another browser/);
+    await expect(call({ action: 'join', code, name: 'ana' })).rejects.toThrow(/already uses/);
+    await expect(call({ action: 'join', code: 'ZZZZZZ', name: 'Cy' })).rejects.toBeInstanceOf(OnlineError);
+    await expect(call({ action: 'sync', code, id: b.me.id, token: 'wrong' })).rejects.toThrow(/another browser/);
   });
 
   it('ranks players on the latest day everyone has reached', async () => {
-    const { st, host, code } = await room();
-    const b = (await handleOnline(st, { action: 'join', code, name: 'Ben' })) as Joined;
+    const { call, host, code } = await room();
+    const b = (await call({ action: 'join', code, name: 'Ben' })) as Joined;
     const sync = (who: Joined, day: number, score: number) =>
-      handleOnline(st, { action: 'sync', code, id: who.me.id, token: who.me.token, stats: { day, score, netWorth: score, stage: 2, title: 'Clerk' } }) as Promise<RoomView>;
+      call({ action: 'sync', code, id: who.me.id, token: who.me.token, stats: { day, score, netWorth: score, stage: 2, title: 'Clerk' } }) as Promise<RoomView>;
     await sync(host, 5, 500);
     await sync(host, 20, 4000);
     const v = await sync(b, 10, 900);
@@ -49,66 +68,122 @@ describe('online matches', () => {
   });
 
   it('freezes the final score at the end of the last day', async () => {
-    const { st, host, code } = await room();
+    const { call, host, code } = await room();
     const auth = { code, id: host.me.id, token: host.me.token };
-    let v = (await handleOnline(st, { action: 'sync', ...auth, stats: { day: 60, score: 8000, days: [[58, 7000], [59, 7600]] } })) as RoomView;
+    let v = (await call({ action: 'sync', ...auth, stats: { day: 60, score: 8000, days: [[58, 7000], [59, 7600]] } })) as RoomView;
     expect(v.players[0].finished).toBe(false); // day 60 is still being played
-    v = (await handleOnline(st, { action: 'sync', ...auth, stats: { day: 61, score: 9000, days: [[60, 8500]] } })) as RoomView;
+    v = (await call({ action: 'sync', ...auth, stats: { day: 61, score: 9000, days: [[60, 8500]] } })) as RoomView;
     expect(v.players[0].finished).toBe(true);
     expect(v.players[0].final).toBe(8500);
     // later days and attempts to rewrite old days change nothing
-    await handleOnline(st, { action: 'sync', ...auth, stats: { day: 80, score: 12000, days: [[59, 99999], [60, 99999]] } });
-    const again = (await handleOnline(st, { action: 'view', code })) as RoomView;
+    await call({ action: 'sync', ...auth, stats: { day: 80, score: 12000, days: [[59, 99999], [60, 99999]] } });
+    const again = (await call({ action: 'view', code })) as RoomView;
     expect(again.finished).toBe(true);
     expect(again.players[0].final).toBe(8500);
     expect(again.players[0].chart.find(([d]) => d === 58)?.[1]).toBe(7000);
   });
 
   it('carries chat and lets players read only new messages', async () => {
-    const { st, host, code } = await room();
-    await handleOnline(st, { action: 'chat', code, id: host.me.id, token: host.me.token, text: 'Good luck  all', link: 'rungs.work/jobs' }, 5000);
-    await expect(handleOnline(st, { action: 'chat', code, id: host.me.id, token: host.me.token, text: 'again' }, 5200)).rejects.toThrow(/Slow down/);
-    const v = (await handleOnline(st, { action: 'view', code, since: 0 })) as RoomView;
+    const { call, host, code } = await room();
+    await call({ action: 'chat', code, id: host.me.id, token: host.me.token, text: 'Good luck  all', link: 'rungs.work/jobs' }, 5000);
+    await expect(call({ action: 'chat', code, id: host.me.id, token: host.me.token, text: 'again' }, 5200)).rejects.toThrow(/Slow down/);
+    const v = (await call({ action: 'view', code, since: 0 })) as RoomView;
     const mine = v.chat.find((m) => m.kind === 'chat')!;
     expect(mine.text).toBe('Good luck all');
     expect(mine.link).toBe('rungs.work/jobs');
-    const later = (await handleOnline(st, { action: 'view', code, since: v.seq })) as RoomView;
+    const later = (await call({ action: 'view', code, since: v.seq })) as RoomView;
     expect(later.chat).toHaveLength(0);
   });
 
   it('only lets teammates send money, within limits, and delivers it once', async () => {
-    const { st, host, code } = await room('teams');
-    const mate = (await handleOnline(st, { action: 'join', code, name: 'Ben', team: 'Red' })) as Joined;
-    const rival = (await handleOnline(st, { action: 'join', code, name: 'Cy', team: 'Blue' })) as Joined;
+    const { call, host, code } = await room('teams');
+    const mate = (await call({ action: 'join', code, name: 'Ben', team: 'Red' })) as Joined;
+    const rival = (await call({ action: 'join', code, name: 'Cy', team: 'Blue' })) as Joined;
     const auth = { code, id: host.me.id, token: host.me.token };
-    await expect(handleOnline(st, { action: 'gift', ...auth, to: rival.me.id, amount: 50 })).rejects.toThrow(/teammates/);
-    await expect(handleOnline(st, { action: 'gift', ...auth, to: mate.me.id, amount: 50000 })).resolves.toEqual({ ok: true }); // capped
-    const v = (await handleOnline(st, { action: 'sync', code, id: mate.me.id, token: mate.me.token, stats: { day: 1, score: 0 } })) as RoomView & { inbox: InboxItem[] };
+    await expect(call({ action: 'gift', ...auth, to: rival.me.id, amount: 50 })).rejects.toThrow(/teammates/);
+    await expect(call({ action: 'gift', ...auth, to: mate.me.id, amount: 50000 })).resolves.toEqual({ ok: true }); // capped
+    const v = (await call({ action: 'sync', code, id: mate.me.id, token: mate.me.token, stats: { day: 1, score: 0 } })) as RoomView & { inbox: InboxItem[] };
     expect(v.inbox).toHaveLength(1);
     expect(v.inbox[0]).toMatchObject({ kind: 'gift', amount: 10000, name: 'Ana' });
     expect(v.inbox[0].id).toBeGreaterThan(0);
-    await handleOnline(st, { action: 'ack', code, id: mate.me.id, token: mate.me.token, n: 1 });
-    const v2 = (await handleOnline(st, { action: 'sync', code, id: mate.me.id, token: mate.me.token, stats: { day: 1, score: 0 } })) as { inbox: InboxItem[] };
+    await call({ action: 'ack', code, id: mate.me.id, token: mate.me.token, n: 1 });
+    const v2 = (await call({ action: 'sync', code, id: mate.me.id, token: mate.me.token, stats: { day: 1, score: 0 } })) as { inbox: InboxItem[] };
     expect(v2.inbox).toHaveLength(0);
   });
 
   it('needs a job before referring someone', async () => {
-    const { st, host, code } = await room();
-    const b = (await handleOnline(st, { action: 'join', code, name: 'Ben' })) as Joined;
+    const { call, host, code } = await room();
+    const b = (await call({ action: 'join', code, name: 'Ben' })) as Joined;
     const auth = { code, id: host.me.id, token: host.me.token };
-    await expect(handleOnline(st, { action: 'refer', ...auth, to: b.me.id })).rejects.toThrow(/once you have a job/);
-    await handleOnline(st, { action: 'sync', ...auth, stats: { day: 3, score: 100, companyId: 'harbourline', company: 'Harbourline Logistics' } });
-    await handleOnline(st, { action: 'refer', ...auth, to: b.me.id });
-    const v = (await handleOnline(st, { action: 'sync', code, id: b.me.id, token: b.me.token, stats: { day: 1, score: 0 } })) as { inbox: InboxItem[] };
+    await expect(call({ action: 'refer', ...auth, to: b.me.id })).rejects.toThrow(/once you have a job/);
+    await call({ action: 'sync', ...auth, stats: { day: 3, score: 100, companyId: 'harbourline', company: 'Harbourline Logistics' } });
+    await call({ action: 'refer', ...auth, to: b.me.id });
+    const v = (await call({ action: 'sync', code, id: b.me.id, token: b.me.token, stats: { day: 1, score: 0 } })) as { inbox: InboxItem[] };
     expect(v.inbox[0]).toMatchObject({ kind: 'referral', companyId: 'harbourline', company: 'Harbourline Logistics' });
   });
 
+  it('caps a match at 12 players, balances teams and lets players leave', async () => {
+    const { call, host, code } = await room('teams');
+    const joined: Joined[] = [];
+    for (let i = 1; i < 12; i++) joined.push((await call({ action: 'join', code, name: `Player ${i}` })) as Joined);
+    await expect(call({ action: 'join', code, name: 'One too many' })).rejects.toThrow(/full/);
+    const v = (await call({ action: 'view', code })) as RoomView;
+    expect(v.teams.map((t) => t.members)).toEqual([6, 6]);
+    await call({ action: 'leave', code, id: joined[0].me.id, token: joined[0].me.token });
+    await expect(call({ action: 'sync', code, id: joined[0].me.id, token: joined[0].me.token })).rejects.toThrow(/not in this match/);
+    const after = (await call({ action: 'view', code, since: v.seq })) as RoomView;
+    expect(after.players).toHaveLength(11);
+    expect(after.chat.at(-1)?.text).toBe('Player 1 left the match.');
+    expect(host.room.hostId).toBe(host.me.id);
+  });
+
+  it('changes nothing when a request is refused', async () => {
+    const { call, host, code } = await room('teams');
+    const rival = (await call({ action: 'join', code, name: 'Cy', team: 'Blue' })) as Joined;
+    const before = (await call({ action: 'view', code })) as RoomView;
+    await expect(call({ action: 'gift', code, id: host.me.id, token: host.me.token, to: rival.me.id, amount: 20 })).rejects.toThrow(/teammates/);
+    await expect(call({ action: 'gift', code, id: host.me.id, token: host.me.token, to: host.me.id, amount: 20 })).rejects.toThrow(/another player/);
+    await expect(call({ action: 'chat', code, id: host.me.id, token: host.me.token, text: '   ' })).rejects.toThrow(/Write a message/);
+    await expect(call({ action: 'dance', code, id: host.me.id, token: host.me.token })).rejects.toThrow(/Unknown action/);
+    const after = (await call({ action: 'view', code })) as RoomView;
+    expect(after.seq).toBe(before.seq);
+  });
+
   it('splits teams and totals their scores', async () => {
-    const { st, code } = await room('teams');
-    await handleOnline(st, { action: 'join', code, name: 'Ben' });
-    await handleOnline(st, { action: 'join', code, name: 'Cy' });
-    const v = (await handleOnline(st, { action: 'view', code })) as RoomView;
+    const { call, code } = await room('teams');
+    await call({ action: 'join', code, name: 'Ben' });
+    await call({ action: 'join', code, name: 'Cy' });
+    const v = (await call({ action: 'view', code })) as RoomView;
     expect(v.teams.map((t) => t.members).sort()).toEqual([1, 2]);
+  });
+});
+
+// Both servers must give the game the same answers. Ids, tokens and codes are random, so they are
+// replaced by names before comparing.
+describe.runIf(PGRST)('api/online.ts and supabase/ladder_online.sql agree', () => {
+  it('returns the same views for the same match', async () => {
+    const runs = await Promise.all(BACKENDS.map(async ({ fresh }) => {
+      const call = fresh();
+      const out: unknown[] = [];
+      const a = (await call({ action: 'create', name: '  Ana\t', roomName: 'Friday race', mode: 'teams', endDay: 90, teams: ['Red', '', 'Blue', 'Green'], team: 'Blue', difficulty: 'hardcore' }, 1000)) as Joined;
+      const code = a.room.code;
+      const b = (await call({ action: 'join', code, name: 'Ben' }, 2000)) as Joined;
+      const c = (await call({ action: 'join', code, name: 'Cy', team: 'Blue' }, 3000)) as Joined;
+      const ids: Record<string, string> = { [a.me.id]: 'A', [b.me.id]: 'B', [c.me.id]: 'C' };
+      const sync = (who: Joined, stats: Record<string, unknown>, now: number) => call({ action: 'sync', code, id: who.me.id, token: who.me.token, stats, since: 0 }, now);
+      out.push(await sync(a, { day: 4, score: 1234.567, netWorth: 1500.111, stage: 2, title: 'Barista', company: 'Copperleaf', companyId: 'co_1', days: [[1, 10], [2, 20.5], [3, 30]] }, 4000));
+      out.push(await sync(b, { day: 2, score: -40, days: [[1, '5']] }, 5000));
+      out.push(await sync(c, { day: 95, score: 9000, days: [[90, 8000], [91, 1]] }, 6000));
+      out.push(await call({ action: 'chat', code, id: a.me.id, token: a.me.token, text: 'hello   team', link: 'rungs.work/x' }, 7000));
+      out.push(await call({ action: 'gift', code, id: a.me.id, token: a.me.token, to: c.me.id, amount: 1234.5, note: 'rent' }, 8000));
+      out.push(await call({ action: 'refer', code, id: a.me.id, token: a.me.token, to: b.me.id }, 9000));
+      out.push(await sync(c, { day: 96, score: 9100 }, 10000));
+      out.push(await call({ action: 'ack', code, id: c.me.id, token: c.me.token, n: 1 }, 11000));
+      out.push(await call({ action: 'view', code, since: 2 }, 12000));
+      const json = JSON.stringify(out).replace(/"[a-z0-9]{10}"/g, (m) => JSON.stringify(ids[m.slice(1, -1)] ?? m)).split(code).join('CODE');
+      return JSON.parse(json, (k, v) => (k === 'seed' || k === 'token' || k === 'lastSeen' ? 0 : v)) as unknown;
+    }));
+    expect(runs[1]).toEqual(runs[0]);
   });
 });
 

@@ -65,3 +65,14 @@ The Windoes 12 interface is set in Verdana, which ships with Windows, macOS and 
 system font stands in. Every company, person and website in the game is fictional.
 
 See `PROGRESS.md` for the build log and known issues.
+
+## Online matches on Supabase
+
+The hosted game keeps matches in Supabase and calls it straight from the browser, so no server setup is needed on Vercel.
+
+1. In the Supabase dashboard open **SQL Editor → New query**, paste all of `supabase/ladder_online.sql` and press **Run** (safe to run again).
+2. Deploy or run the game. The project URL and anon key are built in (`src/online/config.ts`); override them with `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`, or set `VITE_SUPABASE_URL=off` to use the built-in `/api/online` server instead.
+
+The anon key is the browser-safe public key. The tables sit in a private `ladder` schema with row level security on and no policies; the key can only call `public.ladder_online`, which checks seat tokens, team rules, gift limits and the chat rate limit. Never put the `service_role` key in the game.
+
+Testing the SQL locally: load `supabase/ladder_online.sql` and `tests/sql/ladder_test_hooks.sql` into a local Postgres (with `anon` and `authenticated` roles), serve it with PostgREST, then run `LADDER_PGRST_URL=http://localhost:3300 npx vitest run tests/online.test.ts`. The room tests then run against both servers, plus a parity test that compares their answers.

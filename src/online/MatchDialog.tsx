@@ -6,6 +6,7 @@ import { Tabs } from '../ui/common';
 import { DIFFICULTY } from '../config/economy';
 import type { Difficulty } from '../engine/types';
 import { callMatch, matchCode, rememberToken, DAY_CHOICES, MatchError, type Joined, type MatchMode, type RoomView } from './api';
+import { SUPABASE } from './config';
 
 export interface MatchTicket { view: RoomView; me: { id: string; token: string }; name: string; team: string | null }
 
@@ -157,7 +158,7 @@ export function MatchDialog({ onClose, onReady }: { onClose: () => void; onReady
               <Glossy name="warning" size={18} />
               <div>
                 {err.msg}
-                {err.setup && <div className="mt-1 text-[11.5px]">In the Vercel dashboard: Storage, then Create, then Upstash for Redis, and connect it to this project. Redeploy, and matches work.</div>}
+                {err.setup && <div className="mt-1 text-[11.5px]">{SUPABASE ? 'In the Supabase dashboard: SQL Editor, New query, paste supabase/ladder_online.sql from the game folder, then Run.' : 'In the Vercel dashboard: Storage, then Create, then Upstash for Redis, and connect it to this project. Redeploy, and matches work.'}</div>}
               </div>
             </div>
           )}
