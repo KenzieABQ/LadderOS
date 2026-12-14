@@ -11,7 +11,7 @@ import { quitJob } from '../../engine/jobs';
 import { company, computerTier, currentStage, playerStage } from '../../engine/jobs';
 import { fmtDate } from '../../engine/calendar';
 import { skillProgress } from '../../engine/skills';
-import { Dialog, Empty, Progress, Stat } from '../../ui/common';
+import { Dialog, Empty, Progress, Stat, Glyph } from '../../ui/common';
 import { Bars } from '../../ui/charts';
 import { sfx } from '../../os/sound';
 import { siteFor } from '../../sites/registry';
@@ -50,7 +50,7 @@ export function WorkApp({ win }: { win: Win }) {
     <div className="flex h-full bg-base text-fg">
       <div className="flex w-[180px] shrink-0 flex-col gap-0.5 border-r border-line bg-surface/50 p-2">
         {items.map(([id, label, Icon, badge]) => (
-          <button key={id} onClick={() => setTab(id)} className={`side-item ${tab === id ? 'active' : ''}`}><Icon size={15} /> <span className="flex-1 text-left">{label}</span>{badge ? <span className="rounded-full bg-accent px-1.5 text-[10px] font-bold text-accentfg">{badge}</span> : null}</button>
+          <button key={id} onClick={() => setTab(id)} className={`side-item ${tab === id ? 'active' : ''}`}><Glyph icon={Icon} /> <span className="flex-1 text-left">{label}</span>{badge ? <span className="rounded-full bg-accent px-1.5 text-[10px] font-bold text-accentfg">{badge}</span> : null}</button>
         ))}
         <div className="mt-auto rounded-lg bg-surface p-2.5 text-[11.5px] text-muted">
           <div className="flex items-center gap-1.5 font-semibold text-fg"><Zap size={12} /> Energy {g.energy}</div>

@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { MessageSquare, Pin, Trophy, ChevronRight, Eye, Lock, KeyRound, CheckCircle2, ScrollText } from 'lucide-react';
+import { MessageSquare, Pin, Trophy, ChevronRight, Eye, Lock, KeyRound, CheckCircle2, ScrollText } from '../iconsets/fa';
 import { useGame } from '../../store/game';
 import type { SiteProps } from '../types';
 import type { GameState } from '../../engine/types';

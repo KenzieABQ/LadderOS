@@ -4,6 +4,8 @@ import { useGame } from '../store/game';
 import { useOS } from '../store/os';
 import type { GameState } from '../engine/types';
 import { sfx } from './sound';
+import { Flyout } from './shell';
+import { Glossy } from '../ui/icons';
 
 interface Step {
   title: string;
@@ -102,33 +104,34 @@ export function TutorialCoach() {
   if (!g || !active || !cur || hiddenByShell) return null;
   if (collapsed) {
     return (
-      <button className="anim-pop absolute bottom-[58px] right-3 z-[9050] flex items-center gap-2 rounded-[6px] border border-line bg-base py-1.5 pl-2.5 pr-3 text-[12px] font-semibold text-fg shadow-xl hover:bg-surface" onClick={() => setCollapsed(false)} aria-label="Show getting started guide">
-        <GraduationCap size={14} className="text-accent" /> Step {step + 1}/{TUTORIAL_STEPS.length}: {cur.title} <ChevronUp size={13} className="text-muted" />
+      <button className="os-ui btn anim-pop absolute bottom-[50px] right-3 z-[9050] !h-[30px] gap-2 shadow-xl" onClick={() => setCollapsed(false)} aria-label="Show getting started guide">
+        <Glossy name="gradcap" size={16} /> Step {step + 1}/{TUTORIAL_STEPS.length}: {cur.title} <ChevronUp size={13} className="text-muted" />
       </button>
     );
   }
   return (
-    <div className="anim-pop absolute bottom-[58px] right-3 z-[9050] w-[330px] overflow-hidden rounded-[8px] border border-line bg-base text-fg shadow-2xl">
-      <div className="flex items-center gap-2 border-b border-line px-4 py-2" style={{ background: 'linear-gradient(var(--win-head), color-mix(in srgb, var(--win-head) 90%, black 10%))' }}>
-        <GraduationCap size={16} className="text-accent" />
-        <div className="flex-1 text-[12px] font-semibold">Getting started · {step + 1} of {TUTORIAL_STEPS.length}</div>
-        <button className="rounded p-0.5 text-muted hover:bg-hover" onClick={() => setCollapsed(!collapsed)} aria-label="Collapse">{collapsed ? <ChevronUp size={15} /> : <ChevronDown size={15} />}</button>
-      </div>
-      {!collapsed && (
-        <div className="p-4">
-          <div className="flex items-center gap-2 text-[15px] font-semibold">
-            {isDone && <Check size={16} className="text-success" />} {cur.title}
-          </div>
-          <div className="mt-1 text-[12.5px] leading-relaxed text-muted">{cur.text}</div>
-          <div className="mt-3 flex gap-1">
-            {TUTORIAL_STEPS.map((_, i) => <div key={i} className="h-1 flex-1 rounded-full" style={{ background: i < step ? 'var(--accent)' : i === step ? 'color-mix(in srgb, var(--accent) 50%, transparent)' : 'var(--surface-2)' }} />)}
-          </div>
-          <div className="mt-3 flex items-center justify-between">
-            <button className="text-[11.5px] text-muted hover:text-fg" onClick={() => act((s) => { s.tutorial.active = false; s.flags.tutorialSkipped = true; }, { quiet: true })}>Skip tutorial</button>
-            <button className="btn btn-primary btn-sm" onClick={() => { cur.go(open, g); setCollapsed(true); }}>{cur.cta}</button>
-          </div>
+    <Flyout
+      title={`Getting started · step ${step + 1} of ${TUTORIAL_STEPS.length}`}
+      icon="gradcap"
+      right={<button className="flex h-[18px] w-[18px] items-center justify-center text-muted hover:bg-hover" style={{ borderRadius: 2 }} onClick={() => setCollapsed(true)} aria-label="Collapse"><ChevronDown size={14} /></button>}
+      className="anim-pop absolute bottom-[50px] right-3 z-[9050] w-[340px]"
+    >
+      <div className="flex gap-3 p-3">
+        <Glossy name={isDone ? 'check' : STEP_ICONS[step] ?? 'help'} size={40} />
+        <div className="min-w-0 flex-1">
+          <div className="text-[13px] font-bold">{cur.title}</div>
+          <div className="mt-1 text-[11.5px] leading-relaxed text-muted">{cur.text}</div>
         </div>
-      )}
-    </div>
+      </div>
+      <div className="flex gap-[3px] px-3 pb-3">
+        {TUTORIAL_STEPS.map((_, i) => <div key={i} className="h-[6px] flex-1" style={{ background: i < step ? 'var(--accent)' : i === step ? 'color-mix(in srgb, var(--accent) 45%, transparent)' : 'var(--surface-2)', borderRadius: 1 }} />)}
+      </div>
+      <div className="flex items-center justify-between border-t border-line bg-surface px-3 py-2">
+        <button className="btn btn-ghost btn-sm" onClick={() => act((s) => { s.tutorial.active = false; s.flags.tutorialSkipped = true; }, { quiet: true })}>Skip tutorial</button>
+        <button className="btn btn-primary btn-sm" onClick={() => { cur.go(open, g); setCollapsed(true); }}>{cur.cta}</button>
+      </div>
+    </Flyout>
   );
 }
+
+const STEP_ICONS = ['mail', 'resume', 'browser', 'interview', 'fileCert', 'work', 'goals'];

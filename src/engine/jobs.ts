@@ -283,6 +283,13 @@ export function resolveApplication(s: GameState, app: Application) {
     return;
   }
   // invite
+  inviteToInterview(s, app, l);
+}
+
+/** Send an interview invitation for an application. */
+function inviteToInterview(s: GameState, app: Application, l: JobListing, late = false) {
+  const t = titleOf(l.titleId);
+  const c = company(s, l.companyId);
   app.status = 'interview';
   const day = s.tutorial.active ? s.time.day : s.time.day + useRng(s, (r) => r.int(1, 3));
   const minute = s.tutorial.active ? Math.min(s.time.minute + 30, 22 * 60) : useRng(s, (r) => r.int(9, 16) * 60 + r.pick([0, 30]));
@@ -293,12 +300,51 @@ export function resolveApplication(s: GameState, app: Application) {
     from: `talent@${c.domain}`,
     fromName: `${interviewer} (${c.name})`,
     subject: `Interview invitation: ${t.title}`,
-    body: `Hi ${s.character.name.split(' ')[0]},\n\nThanks for applying for the ${t.title} role. We'd love to talk!\n\nWhen: ${fmtDate(day)} at ${fmtTime(minute)}${day === s.time.day ? ' (today)' : ''}\nWhere: video call (click Join from this mail or your Calendar at the time)\nLength: about 15 minutes, a few timed questions.\n\nTip: ${t.dress > 0 ? `this is a ${DRESS_NAMES[t.dress].toLowerCase()} environment, dress accordingly.` : 'be yourself and be specific.'}\n\nBest,\n${interviewer}\n${c.name}`,
+    body: `Hi ${s.character.name.split(' ')[0]},\n\n${late ? `Sorry for the slow reply, it's been a busy week here. ` : ''}Thanks for applying for the ${t.title} role. We'd love to talk!\n\nWhen: ${fmtDate(day)} at ${fmtTime(minute)}${day === s.time.day ? ' (today)' : ''}\nWhere: video call (click Join from this mail or your Calendar at the time)\nLength: about 15 minutes, a few timed questions.\n\nTip: ${t.dress > 0 ? `this is a ${DRESS_NAMES[t.dress].toLowerCase()} environment, dress accordingly.` : 'be yourself and be specific.'}\n\nBest,\n${interviewer}\n${c.name}`,
     category: 'job',
     actions: [{ id: 'join', label: 'Join interview', kind: 'join_interview', payload: iv.id, tone: 'primary' }],
     meta: { interviewId: iv.id },
   });
   s.stats.interviews++;
+}
+
+/**
+ * The player left the video call before the interview was over. Real
+ * companies treat that as a walk-out: the application is rejected, it costs
+ * a little reputation, and no answer given so far counts.
+ */
+export function abandonInterview(s: GameState, ivId: string): ActionResult {
+  const iv = s.interviews.find((i) => i.id === ivId);
+  if (!iv || iv.status !== 'scheduled') return fail('This interview is not running.');
+  const l = listing(s, iv.listingId);
+  const app = s.applications.find((a) => a.id === iv.applicationId);
+  iv.status = 'left';
+  iv.score = 0;
+  spendTime(s, Math.round(TIME.durations.interview / 3));
+  s.energy = Math.max(0, s.energy - Math.round(ENERGY.interview / 2));
+  s.character.reputation = clamp(s.character.reputation - 0.02, 0, 1);
+  if (!l || !app) return ok('You left the call.');
+  const t = titleOf(l.titleId);
+  const c = company(s, l.companyId);
+  app.status = 'rejected';
+  app.reason = 'You left the video interview before it was finished.';
+  s.stats.rejections++;
+  sendMail(s, {
+    from: `talent@${c.domain}`,
+    fromName: `${c.name} Recruiting`,
+    subject: `Your ${t.title} interview`,
+    body: `Hi ${s.character.name.split(' ')[0]},\n\nIt looks like you left our call before we'd finished. We need people who see things through, so we won't be moving forward with your application for the ${t.title} role.\n\nWe won't be able to reconsider this application.\n\n${c.name} Recruiting`,
+    category: 'job',
+    meta: { applicationId: app.id },
+  });
+  log(s, `Walked out of the ${t.title} interview at ${c.name}. Application rejected.`, 'job');
+  // In the tutorial the company that never replied gets back in touch, so the
+  // walkthrough can't get stuck.
+  if (s.tutorial.active) {
+    const late = s.applications.find((a) => a.status === 'ghosted' && listing(s, a.listingId)?.tutorial);
+    if (late) inviteToInterview(s, late, listing(s, late.listingId)!, true);
+  }
+  return ok(`You left the call. ${c.name} has rejected your application.`);
 }
 
 /** Can the player join this interview right now? */

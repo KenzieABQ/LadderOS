@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Home, KeyRound, Building2, MapPin, Star, BedDouble, Check, Lock, Calculator, Info } from 'lucide-react';
+import { Home, KeyRound, Building2, MapPin, Star, BedDouble, Check, Lock, Calculator, Info } from '../iconsets/tb';
 import { useGame } from '../../store/game';
 import type { SiteProps } from '../types';
 import type { GameState } from '../../engine/types';

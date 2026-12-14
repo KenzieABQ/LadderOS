@@ -702,6 +702,311 @@ const ICONS: Record<string, Draw> = {
       <path d="M13 22l6 22 7-14 6 14 6-14 7 14 6-22" stroke="#fff" strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
     </>
   ),
+  warning: (g) => (
+    <>
+      <defs>{lin(g('t'), ['#ffe082', '#ffb300', '#f57c00'])}{shine(g('s'), 0.5)}</defs>
+      <path d="M32 5L3 56a3 3 0 0 0 2.6 4.5h52.8A3 3 0 0 0 61 56z" fill={url(g('t'))} stroke="rgba(120,60,0,0.6)" strokeLinejoin="round" />
+      <path d="M32 9L7 53C22 40 42 40 57 53z" fill={url(g('s'))} opacity="0.6" />
+      <rect x="29" y="22" width="6" height="20" rx="3" fill="#3e2700" /><circle cx="32" cy="50" r="3.4" fill="#3e2700" />
+    </>
+  ),
+  check: (g) => (
+    <>
+      <defs>{rad(g('c'), ['#a5f3b8', '#2fb873', '#137a43'], 0.35, 0.3, 0.8)}{shine(g('s'), 0.5)}</defs>
+      <circle cx="32" cy="32" r="26" fill={url(g('c'))} stroke="rgba(0,70,30,0.55)" />
+      <path d="M10 28a22 22 0 0 1 44 0C40 20 24 20 10 28z" fill={url(g('s'))} />
+      <path d="M20 33l8 8 16-18" stroke="#fff" strokeWidth="5.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+  star: (g) => (
+    <>
+      <defs>{rad(g('s'), ['#fff6b3', '#ffcc33', '#e08e00'], 0.4, 0.3, 0.8)}</defs>
+      <path d="M32 5l8.2 17.3 18.8 2.4-13.8 13 3.5 18.8L32 47.3 15.3 56.5l3.5-18.8L5 24.7l18.8-2.4z" fill={url(g('s'))} stroke="rgba(130,80,0,0.6)" strokeLinejoin="round" />
+      <path d="M32 10l6.6 14 15 2C40 27 24 27 10.4 26l15-2z" fill="rgba(255,255,255,0.45)" />
+    </>
+  ),
+  send: (g) => (
+    <>
+      <defs>{lin(g('a'), ['#e3f2ff', '#90c4f5'])}{lin(g('b'), ['#5aa2ff', '#2361cf'])}</defs>
+      <path d="M4 30L60 6 46 58 30 40z" fill={url(g('a'))} stroke="rgba(20,60,130,0.55)" strokeLinejoin="round" />
+      <path d="M60 6L30 40l-2 16 8-11" fill={url(g('b'))} stroke="rgba(20,60,130,0.55)" strokeLinejoin="round" />
+    </>
+  ),
+  // ---------------------------------------------------------- setup choices
+  diploma: (g) => (
+    <>
+      <defs>
+        {lin(g('p'), ['#fffaf0', '#efe2c4'])}
+        {lin(g('r'), ['#f6d585', '#d49a2a'])}
+        {lin(g('rib'), ['#ff6b6b', '#c62828'])}
+      </defs>
+      <path d="M8 18h44v26H8z" fill={url(g('p'))} stroke="rgba(110,80,20,0.45)" transform="rotate(-6 30 31)" />
+      <ellipse cx="9" cy="31" rx="4.5" ry="13.5" fill={url(g('r'))} stroke="rgba(110,80,20,0.5)" transform="rotate(-6 30 31)" />
+      <ellipse cx="52" cy="31" rx="4.5" ry="13.5" fill={url(g('r'))} stroke="rgba(110,80,20,0.5)" transform="rotate(-6 30 31)" />
+      {lines(16, 24, 3, [28, 22, 26], 5, '#c9b48a')}
+      <path d="M38 40l-3 16 6-4 6 4-3-16z" fill={url(g('rib'))} stroke="rgba(110,10,10,0.5)" />
+      <circle cx="41" cy="40" r="7" fill="#e53935" stroke="rgba(110,10,10,0.55)" /><circle cx="41" cy="40" r="3.6" fill="#ffcdd2" opacity="0.7" />
+    </>
+  ),
+  trade: (g) => (
+    <>
+      <defs>
+        {lin(g('h'), ['#ffd166', '#f08c00'])}
+        {lin(g('m'), ['#e6ebf1', '#8792a2'], 1, 1)}
+        {shine(g('s'), 0.5)}
+      </defs>
+      <path d="M8 34a24 24 0 0 1 48 0z" fill={url(g('h'))} stroke="rgba(130,70,0,0.6)" />
+      <rect x="5" y="33" width="54" height="7" rx="3.5" fill={url(g('h'))} stroke="rgba(130,70,0,0.6)" />
+      <path d="M12 30a20 20 0 0 1 40 0C40 22 24 22 12 30z" fill={url(g('s'))} />
+      <rect x="29" y="11" width="6" height="22" rx="2" fill="#f7b733" stroke="rgba(130,70,0,0.45)" />
+      <path d="M20 58l14-14m-3-3l8-8a7 7 0 0 1 9 9l-4-1-2 2 1 4-8 8z" fill={url(g('m'))} stroke="rgba(40,50,65,0.6)" strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M18 60l-4-4 16-16 4 4z" fill="#5b6576" stroke="rgba(20,25,35,0.6)" />
+    </>
+  ),
+  college: (g) => (
+    <>
+      <defs>
+        {lin(g('w'), ['#fdfbf6', '#d9d1c0'])}
+        {lin(g('r'), ['#d86b4a', '#9e3b23'])}
+        {lin(g('gl'), ['#bfe6ff', '#4b9be0'])}
+      </defs>
+      <path d="M32 6L5 20h54z" fill={url(g('r'))} stroke="rgba(90,30,10,0.6)" strokeLinejoin="round" />
+      <rect x="8" y="20" width="48" height="5" fill={url(g('w'))} stroke="rgba(80,70,50,0.45)" />
+      {[13, 23, 37, 47].map((x) => <rect key={x} x={x} y="26" width="5" height="24" fill={url(g('w'))} stroke="rgba(80,70,50,0.4)" />)}
+      <rect x="27" y="34" width="10" height="16" rx="1" fill={url(g('gl'))} stroke="rgba(20,60,110,0.5)" />
+      <rect x="5" y="50" width="54" height="8" rx="1.5" fill={url(g('w'))} stroke="rgba(80,70,50,0.5)" />
+      <circle cx="32" cy="15" r="2.8" fill="#ffe08a" />
+    </>
+  ),
+  gradcap: (g) => (
+    <>
+      <defs>
+        {lin(g('t'), ['#4a5568', '#1a202c'])}
+        {lin(g('b'), ['#2d3748', '#111827'])}
+        {lin(g('tas'), ['#ffe082', '#f0a500'])}
+        {shine(g('s'), 0.35)}
+      </defs>
+      <path d="M17 31v12c0 5 7 9 15 9s15-4 15-9V31z" fill={url(g('b'))} stroke="rgba(0,0,0,0.6)" />
+      <path d="M32 12L3 25l29 13 29-13z" fill={url(g('t'))} stroke="rgba(0,0,0,0.65)" strokeLinejoin="round" />
+      <path d="M32 13L6 25l7 3c11-6 28-6 38 0l7-3z" fill={url(g('s'))} />
+      <path d="M32 25l20 5v15" stroke={url(g('tas'))} strokeWidth="2.4" fill="none" />
+      <path d="M49 44h6l-1 10h-4z" fill={url(g('tas'))} stroke="rgba(120,80,0,0.6)" />
+      <circle cx="32" cy="25" r="2.6" fill="#f0a500" />
+    </>
+  ),
+  people: (g) => (
+    <>
+      <defs>
+        {rad(g('f1'), ['#ffd9b8', '#e9a06a'], 0.35, 0.3, 0.8)}
+        {rad(g('f2'), ['#e7b48d', '#a8683f'], 0.35, 0.3, 0.8)}
+        {lin(g('b1'), ['#ff8a65', '#e64a19'])}
+        {lin(g('b2'), ['#4fc3f7', '#0277bd'])}
+      </defs>
+      <circle cx="22" cy="21" r="9.5" fill={url(g('f2'))} stroke="rgba(100,50,10,0.5)" />
+      <path d="M4 52c0-11 8-18 18-18s18 7 18 18z" fill={url(g('b2'))} stroke="rgba(0,50,100,0.55)" />
+      <circle cx="42" cy="24" r="10" fill={url(g('f1'))} stroke="rgba(100,50,10,0.5)" />
+      <path d="M23 58c0-12 9-19 19-19s19 7 19 19z" fill={url(g('b1'))} stroke="rgba(120,30,0,0.55)" />
+    </>
+  ),
+  numbers: (g) => (
+    <>
+      <defs>
+        {lin(g('bg'), ['#ffffff', '#e3e9f1'])}
+        {lin(g('b1'), ['#7ee08a', '#2e9e48'])}
+        {lin(g('b2'), ['#6fb6ff', '#1f6fd6'])}
+        {lin(g('b3'), ['#ffcf5c', '#e08a00'])}
+      </defs>
+      <rect x="6" y="8" width="52" height="48" rx="4" fill={url(g('bg'))} stroke="rgba(40,55,80,0.35)" />
+      <path d="M12 50h40M12 14v36" stroke="#9aa7b8" strokeWidth="1.4" />
+      <rect x="16" y="34" width="8" height="16" fill={url(g('b1'))} stroke="rgba(10,70,20,0.5)" />
+      <rect x="28" y="24" width="8" height="26" fill={url(g('b2'))} stroke="rgba(10,40,110,0.5)" />
+      <rect x="40" y="16" width="8" height="34" fill={url(g('b3'))} stroke="rgba(110,60,0,0.5)" />
+      <path d="M14 30l12-9 12 4 12-12" stroke="#e53935" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+  tinkerer: (g) => (
+    <>
+      <defs>
+        {rad(g('gear'), ['#f3f6f9', '#9ea9b8', '#5d6878'], 0.35, 0.3, 0.8)}
+        {lin(g('h'), ['#ff7043', '#bf360c'])}
+        {lin(g('m'), ['#eef2f6', '#8b96a6'], 1, 1)}
+      </defs>
+      <path d="M26 6h8l1.5 6 5 2 5.5-3.5 5.5 5.5L48 21.5l2 5 6 1.5v8l-6 1.5-2 5 3.5 5.5-5.5 5.5L40.5 50l-5 2L34 58h-8l-1.5-6-5-2L14 53.5 8.5 48l3.5-5.5-2-5L4 36v-8l6-1.5 2-5L8.5 16 14 10.5l5.5 3.5 5-2z" fill={url(g('gear'))} stroke="rgba(40,50,65,0.6)" strokeLinejoin="round" />
+      <circle cx="30" cy="32" r="9" fill="#e6ebf1" stroke="rgba(40,50,65,0.55)" />
+      <path d="M36 40l16 16" stroke={url(g('h'))} strokeWidth="7" strokeLinecap="round" />
+      <path d="M33 37l-6-6a7 7 0 0 1 9-9l-1 4 2 2 4-1a7 7 0 0 1-8 10z" fill={url(g('m'))} stroke="rgba(40,50,65,0.6)" />
+    </>
+  ),
+  caregiver: (g) => (
+    <>
+      <defs>
+        {rad(g('h'), ['#ff9aa8', '#e8334f', '#a3132b'], 0.35, 0.3, 0.8)}
+        {shine(g('s'), 0.6)}
+      </defs>
+      <path d="M32 56C14 44 5 34 5 22A13 13 0 0 1 32 15a13 13 0 0 1 27 7c0 12-9 22-27 34z" fill={url(g('h'))} stroke="rgba(110,10,25,0.6)" />
+      <path d="M8 22a11 11 0 0 1 22-5l2 2 2-2a11 11 0 0 1 22 5C40 17 24 17 8 22z" fill={url(g('s'))} />
+      <path d="M28 23h8v7h7v8h-7v7h-8v-7h-7v-8h7z" fill="#fff" stroke="rgba(110,10,25,0.35)" />
+    </>
+  ),
+  creative: (g) => (
+    <>
+      <defs>
+        {lin(g('p'), ['#f8e3c0', '#d8a865'])}
+        {lin(g('br'), ['#8d6e63', '#4e342e'])}
+      </defs>
+      <path d="M32 6C16 6 5 17 5 30c0 13 10 22 22 22 5 0 6-3 5-6s0-6 4-6h8c8 0 15-5 15-13C59 15 47 6 32 6z" fill={url(g('p'))} stroke="rgba(110,70,20,0.55)" />
+      <circle cx="18" cy="24" r="4.5" fill="#e53935" /><circle cx="29" cy="16" r="4.5" fill="#fdd835" /><circle cx="42" cy="18" r="4.5" fill="#43a047" /><circle cx="49" cy="29" r="4.5" fill="#1e88e5" /><circle cx="16" cy="37" r="4.5" fill="#8e24aa" />
+      <path d="M58 40L40 58" stroke={url(g('br'))} strokeWidth="5" strokeLinecap="round" />
+      <path d="M41 57l-4 4c-3 1-5-1-4-4l4-4z" fill="#263238" />
+    </>
+  ),
+  hustler: (g) => (
+    <>
+      <defs>
+        {rad(g('c'), ['#fff3b0', '#f6c431', '#b8860b'], 0.35, 0.3, 0.8)}
+        {lin(g('ar'), ['#69f0ae', '#00a152'])}
+      </defs>
+      {[46, 40, 34, 28].map((y) => <ellipse key={y} cx="24" cy={y} rx="16" ry="5.5" fill={url(g('c'))} stroke="rgba(120,80,0,0.6)" />)}
+      <ellipse cx="24" cy="27" rx="10" ry="2.6" fill="none" stroke="rgba(120,80,0,0.45)" />
+      <path d="M36 44l10-12 6 5 8-17" stroke="rgba(0,60,30,0.55)" strokeWidth="7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M36 44l10-12 6 5 8-17" stroke={url(g('ar'))} strokeWidth="4.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M53 18l8-1-1 8z" fill="#00a152" />
+    </>
+  ),
+  relaxed: (g) => (
+    <>
+      <defs>
+        {rad(g('sun'), ['#fff59d', '#ffca28', '#f57f17'], 0.4, 0.35, 0.8)}
+        {lin(g('sea'), ['#80deea', '#0097a7'])}
+      </defs>
+      {Array.from({ length: 8 }, (_, i) => <rect key={i} x="30.5" y="3" width="3" height="8" rx="1.5" fill="#ffb300" transform={`rotate(${i * 45} 32 26)`} />)}
+      <circle cx="32" cy="26" r="13" fill={url(g('sun'))} stroke="rgba(150,80,0,0.45)" />
+      <path d="M2 44c6-4 10-4 15 0s10 4 15 0 10-4 15 0 10 4 15 0v16H2z" fill={url(g('sea'))} stroke="rgba(0,80,90,0.45)" />
+      <path d="M6 52c5-3 8-3 12 0s8 3 12 0" stroke="#e0f7fa" strokeWidth="2" fill="none" strokeLinecap="round" />
+    </>
+  ),
+  balance: (g) => (
+    <>
+      <defs>
+        {lin(g('m'), ['#ffe08a', '#c99a1d'])}
+        {lin(g('pan'), ['#fff1bf', '#d9a826'])}
+      </defs>
+      <rect x="30" y="10" width="4" height="42" fill={url(g('m'))} stroke="rgba(110,75,0,0.55)" />
+      <rect x="18" y="52" width="28" height="6" rx="2" fill={url(g('m'))} stroke="rgba(110,75,0,0.55)" />
+      <rect x="8" y="14" width="48" height="4" rx="2" fill={url(g('m'))} stroke="rgba(110,75,0,0.55)" />
+      <circle cx="32" cy="10" r="4" fill={url(g('m'))} stroke="rgba(110,75,0,0.55)" />
+      <path d="M12 18l-7 17M12 18l7 17M52 18l-7 17M52 18l7 17" stroke="rgba(110,75,0,0.6)" strokeWidth="1.3" />
+      <path d="M3 35h18a9 6 0 0 1-18 0zM43 35h18a9 6 0 0 1-18 0z" fill={url(g('pan'))} stroke="rgba(110,75,0,0.6)" />
+    </>
+  ),
+  hardcore: (g) => (
+    <>
+      <defs>
+        {lin(g('f'), ['#ffeb3b', '#ff9800', '#e53935'])}
+        {rad(g('sk'), ['#ffffff', '#cfd6df'], 0.35, 0.3, 0.8)}
+      </defs>
+      <path d="M32 3c4 10 16 14 16 30a16 16 0 0 1-32 0c0-8 4-12 6-16 1 5 3 7 6 8-2-10 0-16 4-22z" fill={url(g('f'))} stroke="rgba(140,30,0,0.55)" transform="translate(0 4)" />
+      <path d="M22 36a10 10 0 0 1 20 0v6l-3 2v4H25v-4l-3-2z" fill={url(g('sk'))} stroke="rgba(40,40,50,0.6)" />
+      <circle cx="28" cy="38" r="2.8" fill="#263238" /><circle cx="36" cy="38" r="2.8" fill="#263238" />
+      <path d="M29 48v-3M32 48v-3M35 48v-3" stroke="#263238" strokeWidth="1.4" />
+    </>
+  ),
+  sunrise: (g) => (
+    <>
+      <defs>
+        {lin(g('sky'), ['#ffcc80', '#ff8a65'])}
+        {rad(g('sun'), ['#fffde7', '#ffd54f', '#ff8f00'], 0.5, 0.4, 0.7)}
+        {lin(g('h'), ['#ffffff', '#cfd8e3'])}
+        {lin(g('roof'), ['#5c8df6', '#2747a8'])}
+      </defs>
+      <rect x="4" y="8" width="56" height="48" rx="6" fill={url(g('sky'))} stroke="rgba(140,60,20,0.4)" />
+      <circle cx="44" cy="34" r="11" fill={url(g('sun'))} />
+      <path d="M4 44h56v6a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z" fill="#7cb342" />
+      <path d="M12 46V34l11-9 11 9v12z" fill={url(g('h'))} stroke="rgba(40,55,80,0.5)" />
+      <path d="M9 35l14-12 14 12" stroke={url(g('roof'))} strokeWidth="4" fill="none" strokeLinejoin="round" strokeLinecap="round" />
+      <rect x="20" y="38" width="6" height="8" fill="#8d6e63" />
+    </>
+  ),
+  debt: (g) => (
+    <>
+      <defs>
+        {lin(g('p'), ['#ffffff', '#e6ebf2'])}
+        {lin(g('st'), ['#ff6b6b', '#c62828'])}
+      </defs>
+      <path d="M12 4h40v54l-5-3-5 3-5-3-5 3-5-3-5 3-5-3-5 3z" fill={url(g('p'))} stroke="rgba(40,55,80,0.4)" strokeLinejoin="round" />
+      {lines(18, 12, 4, [28, 20, 24, 16], 5)}
+      <rect x="18" y="34" width="28" height="12" rx="2" fill="none" stroke={url(g('st'))} strokeWidth="2.6" transform="rotate(-10 32 40)" />
+      <text x="32" y="44" textAnchor="middle" fontSize="9" fontWeight="900" fill="#c62828" fontFamily="Verdana, sans-serif" transform="rotate(-10 32 40)">OWED</text>
+    </>
+  ),
+  backpack: (g) => (
+    <>
+      <defs>
+        {lin(g('b'), ['#4db6ac', '#00796b'])}
+        {lin(g('p'), ['#80cbc4', '#26a69a'])}
+        {shine(g('s'), 0.4)}
+      </defs>
+      <path d="M24 12a8 8 0 0 1 16 0" stroke="#004d40" strokeWidth="3" fill="none" />
+      <path d="M12 26a14 14 0 0 1 14-14h12a14 14 0 0 1 14 14v28a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4z" fill={url(g('b'))} stroke="rgba(0,60,50,0.6)" />
+      <path d="M14 26a12 12 0 0 1 12-12h12a12 12 0 0 1 12 12c-12-3-24-3-36 0z" fill={url(g('s'))} />
+      <rect x="18" y="36" width="28" height="16" rx="4" fill={url(g('p'))} stroke="rgba(0,60,50,0.5)" />
+      <path d="M18 42h28" stroke="rgba(0,60,50,0.5)" /><rect x="29" y="39" width="6" height="5" rx="1" fill="#ffd54f" />
+    </>
+  ),
+  recession: (g) => (
+    <>
+      <defs>
+        {lin(g('bg'), ['#ffffff', '#e3e9f1'])}
+        {lin(g('ar'), ['#ff8a80', '#c62828'])}
+      </defs>
+      <rect x="6" y="8" width="52" height="48" rx="4" fill={url(g('bg'))} stroke="rgba(40,55,80,0.35)" />
+      <path d="M12 50h40" stroke="#9aa7b8" strokeWidth="1.4" />
+      {[[16, 18], [26, 26], [36, 34], [46, 40]].map(([x, y]) => <rect key={x} x={x} y={y} width="6" height={50 - y} fill="#b0bec5" />)}
+      <path d="M12 16l12 10 8-4 16 20" stroke="rgba(110,0,0,0.5)" strokeWidth="6.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M12 16l12 10 8-4 16 20" stroke={url(g('ar'))} strokeWidth="4.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M51 47l-10 0 7-9z" fill="#c62828" />
+    </>
+  ),
+  box: (g) => (
+    <>
+      <defs>
+        {lin(g('f'), ['#e2b47a', '#b07a3c'])}
+        {lin(g('t'), ['#f2cf98', '#d6a160'])}
+      </defs>
+      <path d="M8 24h48v30a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z" fill={url(g('f'))} stroke="rgba(90,50,10,0.6)" />
+      <path d="M8 24l6-10h36l6 10z" fill={url(g('t'))} stroke="rgba(90,50,10,0.55)" strokeLinejoin="round" />
+      <rect x="16" y="10" width="10" height="16" rx="1" fill="#4caf50" stroke="rgba(0,60,0,0.4)" transform="rotate(-12 21 18)" />
+      <rect x="36" y="8" width="12" height="15" rx="1" fill="#fff" stroke="rgba(40,55,80,0.4)" transform="rotate(8 42 15)" />
+      <path d="M8 24h48" stroke="rgba(90,50,10,0.6)" />
+      <rect x="22" y="34" width="20" height="8" rx="1" fill="#fff6e6" opacity="0.85" />
+    </>
+  ),
+  bolt: (g) => (
+    <>
+      <defs>{lin(g('b'), ['#fff176', '#ffb300', '#f57c00'])}</defs>
+      <path d="M36 4L12 36h16l-4 24 26-34H34z" fill={url(g('b'))} stroke="rgba(130,60,0,0.6)" strokeLinejoin="round" />
+      <path d="M35 8L16 34h8" stroke="rgba(255,255,255,0.7)" strokeWidth="2" fill="none" />
+    </>
+  ),
+  moon: (g) => (
+    <>
+      <defs>{rad(g('m'), ['#fff9c4', '#ffd54f', '#c79100'], 0.3, 0.3, 0.9)}</defs>
+      <path d="M40 6a26 26 0 1 0 18 40A22 22 0 0 1 40 6z" fill={url(g('m'))} stroke="rgba(120,80,0,0.5)" />
+      <circle cx="22" cy="30" r="3" fill="rgba(150,100,0,0.25)" /><circle cx="30" cy="44" r="4" fill="rgba(150,100,0,0.2)" />
+    </>
+  ),
+  save: (g) => (
+    <>
+      <defs>
+        {lin(g('b'), ['#5a8dee', '#1f4fb4'])}
+        {lin(g('l'), ['#ffffff', '#dfe6f0'])}
+      </defs>
+      <path d="M8 10a3 3 0 0 1 3-3h36l9 9v37a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z" fill={url(g('b'))} stroke="rgba(10,30,90,0.6)" />
+      <rect x="17" y="7" width="26" height="16" fill="#cfd8e3" stroke="rgba(10,30,90,0.4)" /><rect x="34" y="10" width="5" height="10" fill="#1f4fb4" />
+      <rect x="14" y="32" width="36" height="22" rx="1.5" fill={url(g('l'))} />
+      {lines(18, 38, 3, [28, 22, 26], 5)}
+    </>
+  ),
 };
 
 function trashShape(g: G, full: boolean) {

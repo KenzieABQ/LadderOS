@@ -5,6 +5,9 @@ import { useGame } from '../store/game';
 import { useOS } from '../store/os';
 import type { Notice } from '../engine/types';
 import { sfx } from './sound';
+import { Glossy } from '../ui/icons';
+import { appRegistry } from '../apps/registry';
+import { NOTE_ICON } from './shell';
 
 interface NotifHistory {
   items: Notice[];
@@ -37,6 +40,7 @@ export function Toasts() {
   const dismiss = useGame((s) => s.dismissNotice);
   const open = useOS((s) => s.open);
   const setPopover = useOS((s) => s.setPopover);
+  const flyoutOpen = useOS((s) => !!s.popover);
   const [stack, setStack] = useState<{ list: Notice[]; overflow: number }>({ list: [], overflow: 0 });
   const shown = stack.list;
   const overflow = stack.overflow;
@@ -74,40 +78,45 @@ export function Toasts() {
 
   return (
     <div
-      className="pointer-events-none absolute bottom-[56px] right-3 z-[9700] flex w-[350px] flex-col gap-2"
+      className="pointer-events-none absolute bottom-[50px] right-2 z-[9700] flex w-[350px] flex-col gap-2"
+      style={{ display: flyoutOpen ? 'none' : undefined }}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
       {overflow > 0 && (
         <button
-          className="glass pointer-events-auto self-end rounded-[6px] border border-line px-3 py-1 text-[11.5px] font-semibold text-fg shadow-lg hover:brightness-110"
-          style={{ background: 'color-mix(in srgb, var(--win-bg) 88%, transparent)' }}
+          className="btn btn-sm pointer-events-auto self-end"
           onClick={() => { setPopover('calendar'); setStack((cur) => ({ ...cur, overflow: 0 })); }}
         >
           {overflow} earlier {overflow === 1 ? 'notification' : 'notifications'} · show all
         </button>
       )}
       {shown.map((n) => {
-        const Icon = ICONS[n.kind] ?? Info;
+        const app = n.app ? appRegistry[n.app] : undefined;
         return (
           <div
             key={n.id}
             role="status"
-            className="anim-toast glass pointer-events-auto flex cursor-default gap-3 rounded-[8px] border border-line p-3 text-fg shadow-[0_10px_32px_rgba(0,0,0,0.4)]"
-            style={{ background: 'color-mix(in srgb, var(--win-bg) 88%, transparent)', cursor: n.app ? 'pointer' : 'default' }}
+            className="anim-toast os-ui pointer-events-auto cursor-default overflow-hidden text-fg"
+            style={{ background: 'var(--win-bg)', border: '1px solid color-mix(in srgb, var(--fg) 28%, transparent)', borderRadius: 'var(--win-radius)', boxShadow: 'var(--shadow)', cursor: n.app ? 'pointer' : 'default' }}
             onClick={() => {
               if (n.app) open(n.app, n.arg);
               close(n.id);
             }}
           >
-            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full" style={{ background: COLORS[n.kind] + '22', color: COLORS[n.kind] }}>
-              <Icon size={16} />
+            <div className="flex h-[24px] items-center gap-1.5 border-b border-line px-2.5 text-[10.5px] text-muted" style={{ background: 'var(--win-head)' }}>
+              <Glossy name={app?.glyph ?? 'start'} size={13} />
+              <span className="flex-1 truncate">{app?.name ?? 'Windoes 12'}</span>
+              <button aria-label="Dismiss" className="-mr-1 flex h-[18px] w-[18px] items-center justify-center text-muted hover:bg-hover" style={{ borderRadius: 2 }} onClick={(e) => { e.stopPropagation(); close(n.id); }}><X size={12} /></button>
             </div>
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[13px] font-semibold">{n.title}</div>
-              <div className="line-clamp-2 text-[12px] text-muted">{n.body}</div>
+            <div className="flex gap-3 p-3">
+              <Glossy name={NOTE_ICON[n.kind] ?? 'info'} size={32} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[12.5px] font-bold">{n.title}</div>
+                <div className="line-clamp-2 text-[11.5px] leading-snug text-muted">{n.body}</div>
+              </div>
             </div>
-            <button aria-label="Dismiss" className="h-5 w-5 shrink-0 rounded text-muted hover:bg-hover" onClick={(e) => { e.stopPropagation(); close(n.id); }}><X size={13} className="mx-auto" /></button>
+            <div className="h-[3px]" style={{ background: COLORS[n.kind] }} />
           </div>
         );
       })}

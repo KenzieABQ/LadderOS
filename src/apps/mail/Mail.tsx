@@ -12,7 +12,7 @@ import { saveAttachment, mailReply, composeMail, contactAddresses } from '../../
 import { acceptOffer, declineOffer, negotiate } from '../../engine/jobs';
 import { chooseReply } from '../../engine/story';
 import { NEGOTIATION } from '../../config/careers';
-import { Avatar, Dialog, Empty } from '../../ui/common';
+import { Avatar, Dialog, Empty, Glyph } from '../../ui/common';
 import { sfx } from '../../os/sound';
 import { openFileById } from '../files/openFile';
 
@@ -96,7 +96,7 @@ export function MailApp({ win }: { win: Win }) {
           const n = counts(f.id);
           return (
             <button key={f.id} title={f.name} className={`side-item w-full ${view === f.id && !q ? 'active' : ''}`} onClick={() => { setView(f.id); setQ(''); setSel(null); }}>
-              <f.icon size={16} />
+              <Glyph icon={f.icon} />
               {!narrow && <span className="flex-1">{f.name}</span>}
               {!narrow && n > 0 && f.id !== 'sent' && <span className="text-[11.5px] font-semibold tnum">{n}</span>}
             </button>

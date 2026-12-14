@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Zap, Clock, Bike, Truck, Dog, ClipboardList, Megaphone, GraduationCap, Laptop, Calculator, Wallet, Lock, CircleHelp } from 'lucide-react';
+import { Zap, Clock, Bike, Truck, Dog, ClipboardList, Megaphone, GraduationCap, Laptop, Calculator, Wallet, Lock, CircleHelp } from '../iconsets/pifill';
 import { useGame } from '../../store/game';
 import type { SiteProps } from '../types';
 import type { GameState } from '../../engine/types';

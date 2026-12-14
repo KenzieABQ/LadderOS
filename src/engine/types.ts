@@ -1,4 +1,4 @@
-import type { BJState, ScratchTicket } from './casino/games';
+import type { BJState, ScratchTicket, Card as PlayingCard } from './casino/games';
 // Core data models for the Ladderbound simulation. Everything here is plain JSON so a save is
 // just `JSON.stringify(state)`.
 
@@ -135,7 +135,7 @@ export interface Interview {
   listingId: string;
   day: number;
   minute: number;
-  status: 'scheduled' | 'done' | 'missed';
+  status: 'scheduled' | 'done' | 'missed' | 'left';
   score?: number;
 }
 
@@ -446,6 +446,10 @@ export interface CasinoPending {
   bj?: { site: string; state: BJState; fromBonus: number };
   kite?: { site: string; stake: number; fromBonus: number; fall: number; auto: number | null };
   scratch?: { site: string; ticket: ScratchTicket; stake: number; fromBonus: number };
+  /** Mines: the field is decided at the start; `opened` lists safe tiles found so far. */
+  mines?: { site: string; stake: number; fromBonus: number; count: number; field: number[]; opened: number[] };
+  /** Hi-Lo: the card on the table, the running multiplier and the cards seen this round. */
+  hilo?: { site: string; stake: number; fromBonus: number; card: PlayingCard; mult: number; guesses: number; trail: { card: PlayingCard; guess: 'higher' | 'lower' | 'skip' }[] };
 }
 
 export interface CasinoAccount {

@@ -1,6 +1,6 @@
 // Tickerly (shares, funds, bonds) and CoinCove (volatile coins). Play-simulated prices only.
 import { useState } from 'react';
-import { TrendingUp, TrendingDown, LineChart as LineIcon, Wallet, BookOpen, ShieldAlert, Coins, Lock, Crown } from 'lucide-react';
+import { TrendingUp, TrendingDown, LineChart as LineIcon, Wallet, BookOpen, ShieldAlert, Coins, Lock, Crown } from '../iconsets/tb';
 import { useGame } from '../../store/game';
 import type { SiteProps } from '../types';
 import type { GameState, Asset } from '../../engine/types';

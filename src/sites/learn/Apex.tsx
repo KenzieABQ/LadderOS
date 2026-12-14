@@ -1,6 +1,6 @@
 // Apex Certification Institute (licences and certificates by exam) and Campus Online (Executive MBA).
 import { useState } from 'react';
-import { BadgeCheck, Lock, ClipboardCheck, Search, Briefcase, GraduationCap, Landmark, Users, CalendarDays, CheckCircle2 } from 'lucide-react';
+import { BadgeCheck, Lock, ClipboardCheck, Search, Briefcase, GraduationCap, Landmark, Users, CalendarDays, CheckCircle2 } from '../iconsets/fa';
 import { useGame } from '../../store/game';
 import type { SiteProps } from '../types';
 import type { GameState, Course, CareerPath } from '../../engine/types';

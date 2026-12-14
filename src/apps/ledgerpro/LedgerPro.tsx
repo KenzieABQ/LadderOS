@@ -7,7 +7,7 @@ import { incomeTax, marginalRate, pendingReturn, fileTaxes, educationCredit } fr
 import { assetsBreakdown, netWorth } from '../../engine/progression';
 import { fmtDate, money } from '../../engine/calendar';
 import { TIME, CAPITAL_GAINS_RATE } from '../../config/economy';
-import { Stat } from '../../ui/common';
+import { Stat, Glyph } from '../../ui/common';
 import { Donut, Bars, LineChart } from '../../ui/charts';
 import { sfx } from '../../os/sound';
 
@@ -25,7 +25,7 @@ export function LedgerProApp({ win }: { win: Win }) {
   return (
     <div className="flex h-full bg-base text-fg">
       <div className="flex w-[170px] shrink-0 flex-col gap-0.5 border-r border-line bg-surface/50 p-2">
-        {items.map(([id, label, Icon]) => <button key={id} onClick={() => setTab(id)} className={`side-item ${tab === id ? 'active' : ''}`}><Icon size={15} /> <span className="flex-1 text-left">{label}</span></button>)}
+        {items.map(([id, label, Icon]) => <button key={id} onClick={() => setTab(id)} className={`side-item ${tab === id ? 'active' : ''}`}><Glyph icon={Icon} /> <span className="flex-1 text-left">{label}</span></button>)}
       </div>
       <div className="min-w-0 flex-1 overflow-auto p-5">
         {tab === 'tax' && <Tax g={g} />}

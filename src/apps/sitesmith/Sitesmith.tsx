@@ -7,7 +7,7 @@ import { createSite, updateSite, publishSite, writePost, deletePost, createProdu
 import { WEB, SITE_THEMES, SITE_SECTIONS, PRODUCT_KINDS, type ProductKind } from '../../config/website';
 import { SKILLS } from '../../config/skills';
 import { fmtDate, money } from '../../engine/calendar';
-import { Empty, Stat, Toggle } from '../../ui/common';
+import { Empty, Stat, Toggle, Glyph } from '../../ui/common';
 import { LineChart } from '../../ui/charts';
 import { sfx } from '../../os/sound';
 import { PlayerSiteView } from '../../sites/player/PlayerSite';
@@ -30,7 +30,7 @@ export function SitesmithApp({ win }: { win: Win }) {
   return (
     <div className="flex h-full bg-base text-fg">
       <div className="flex w-[180px] shrink-0 flex-col gap-0.5 border-r border-line bg-surface/50 p-2">
-        {items.map(([id, label, Icon]) => <button key={id} onClick={() => setTab(id)} className={`side-item ${tab === id ? 'active' : ''}`}><Icon size={15} /> <span className="flex-1 text-left">{label}</span></button>)}
+        {items.map(([id, label, Icon]) => <button key={id} onClick={() => setTab(id)} className={`side-item ${tab === id ? 'active' : ''}`}><Glyph icon={Icon} /> <span className="flex-1 text-left">{label}</span></button>)}
         <div className="mt-auto rounded-lg bg-surface p-2.5 text-[11.5px] text-muted">
           <div className="truncate font-semibold text-fg">{w.domain}</div>
           <div className={w.published ? 'text-success' : ''}>{w.published ? 'Live' : 'Not published'}</div>

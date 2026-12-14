@@ -1,6 +1,6 @@
 // Civic Portal: the city's government services. Safety nets live here.
 import { useState } from 'react';
-import { Landmark, Receipt, HandCoins, LifeBuoy, Bus, Briefcase, Gavel, IdCard, ChevronRight, CheckCircle2, XCircle, Footprints, Car, Info, Search } from 'lucide-react';
+import { Landmark, Receipt, HandCoins, LifeBuoy, Bus, Briefcase, Gavel, IdCard, ChevronRight, CheckCircle2, XCircle, Footprints, Car, Info, Search } from '../iconsets/bs';
 import { useGame } from '../../store/game';
 import type { SiteProps } from '../types';
 import type { GameState } from '../../engine/types';

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Hammer, Clock, Zap, CheckCircle2, AlertCircle, Star } from 'lucide-react';
+import { Hammer, Clock, Zap, CheckCircle2, AlertCircle, Star } from '../iconsets/tb';
 import { useGame } from '../../store/game';
 import type { SiteProps } from '../types';
 import type { GameState, Contract, SkillId } from '../../engine/types';

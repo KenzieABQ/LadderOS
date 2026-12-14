@@ -1,5 +1,5 @@
 // Every generated employer has its own small website with a careers page (form style: quick/standard/full).
-import { Building2, Users, MapPin, Calendar, Mail as MailIcon, ArrowRight } from 'lucide-react';
+import { Building2, Users, MapPin, Calendar, Mail as MailIcon, ArrowRight } from '../iconsets/fa';
 import { useGame } from '../../store/game';
 import type { SiteProps } from '../types';
 import type { Company, GameState } from '../../engine/types';
@@ -28,7 +28,7 @@ const SECTOR_PIC: [RegExp, string[]][] = [
   [/renewable|utilit|construct|manufactur|robot|facilit/i, ['n_build', 'c_build']],
 ];
 const PATH_PIC: Record<string, string> = { tech: 'n_tech', finance: 'n_towers', health: 'n_hospital', creative: 'c_design', engineering: 'n_build', service: 'n_street' };
-function sectorPic(c: Company): string {
+export function sectorPic(c: Company): string {
   const hit = SECTOR_PIC.find(([re]) => re.test(c.sector));
   if (!hit) return PATH_PIC[c.path] ?? 'n_city';
   return hit[1][seeded(c.id, 'pic').int(0, hit[1].length - 1)];

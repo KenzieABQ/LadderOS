@@ -1,6 +1,6 @@
 // Shared course pieces: lesson topics, a study session (lesson + quick check) and a timed exam.
 import { useEffect, useMemo, useState } from 'react';
-import { Check, X, Clock, BookOpen, Zap } from 'lucide-react';
+import { Check, X, Clock, BookOpen, Zap } from '../iconsets/pi';
 import { useGame } from '../../store/game';
 import type { GameState, Course, SkillId } from '../../engine/types';
 import { COURSE_BY_ID } from '../../config/catalog';

@@ -22,6 +22,7 @@ import { COURSE_BY_ID } from '../config/catalog';
 import { unreadCount } from '../engine/mail';
 import { useShallow } from 'zustand/react/shallow';
 import { openFileById } from '../apps/files/openFile';
+import { Flyout, FlyoutSection, Menu, MenuItem, MenuLabel, MenuSeparator, Tile, NOTE_ICON } from './shell';
 
 /** Unread counts shown on taskbar and Start menu icons. */
 export function useBadges() {
@@ -216,24 +217,18 @@ function JumpList({ app, x, onClose }: { app: string; x: number; onClose: () => 
   const os = useOS();
   const a = appRegistry[app];
   const wins = os.wins.filter((w) => w.app === app);
-  const Item = ({ children, onClick, danger }: { children: React.ReactNode; onClick: () => void; danger?: boolean }) => (
-    <button className={`flex w-full items-center gap-2.5 px-3 py-[7px] text-left text-[12px] hover:bg-hover ${danger ? 'text-danger' : ''}`} onClick={() => { onClick(); onClose(); }}>{children}</button>
-  );
+  const run = (fn: () => void) => () => { fn(); onClose(); };
   return (
     <>
       <div className="fixed inset-0 z-[9590]" onMouseDown={onClose} onContextMenu={(e) => { e.preventDefault(); onClose(); }} />
-      <div className="anim-flyout absolute z-[9600] w-60 overflow-hidden rounded-[8px] border border-line bg-base py-1 text-fg shadow-2xl" style={{ left: Math.max(8, Math.min(window.innerWidth - 250, x - 90)), bottom: TASKBAR_H + 6 }}>
-        {wins.length > 0 && <div className="px-3 pb-1 pt-1.5 text-[10.5px] font-bold uppercase tracking-wide text-muted">Open windows</div>}
-        {wins.map((w) => (
-          <Item key={w.id} onClick={() => os.focusWin(w.id)}>
-            <span className="truncate">{w.title}{w.ws !== os.ws ? ` (desktop ${w.ws + 1})` : ''}</span>
-          </Item>
-        ))}
-        {wins.length > 0 && <div className="my-1 border-t border-line" />}
-        <Item onClick={() => os.open(app, undefined, a.single ? undefined : { single: false })}><Glossy name={a.glyph} size={16} /> {a.single && wins.length ? a.name : `New ${a.name} window`}</Item>
-        <Item onClick={() => os.pin(app, !os.pinned.includes(app))}><span className="w-4" />{os.pinned.includes(app) ? 'Unpin from taskbar' : 'Pin to taskbar'}</Item>
-        {wins.length > 0 && <Item danger onClick={() => wins.forEach((w) => os.close(w.id))}><X size={14} className="ml-0.5" />{wins.length > 1 ? 'Close all windows' : 'Close window'}</Item>}
-      </div>
+      <Menu style={{ left: Math.max(8, Math.min(window.innerWidth - 250, x - 90)), bottom: TASKBAR_H + 4 }}>
+        {wins.length > 0 && <MenuLabel>Open windows</MenuLabel>}
+        {wins.map((w) => <MenuItem key={w.id} icon={a.glyph} onClick={run(() => os.focusWin(w.id))}>{w.title}{w.ws !== os.ws ? ` (desktop ${w.ws + 1})` : ''}</MenuItem>)}
+        {wins.length > 0 && <MenuSeparator />}
+        <MenuItem icon={a.glyph} onClick={run(() => os.open(app, undefined, a.single ? undefined : { single: false }))}>{a.single && wins.length ? a.name : `New ${a.name} window`}</MenuItem>
+        <MenuItem onClick={run(() => os.pin(app, !os.pinned.includes(app)))}>{os.pinned.includes(app) ? 'Unpin from taskbar' : 'Pin to taskbar'}</MenuItem>
+        {wins.length > 0 && <MenuItem icon={<X size={14} />} onClick={run(() => wins.forEach((w) => os.close(w.id)))}>{wins.length > 1 ? 'Close all windows' : 'Close window'}</MenuItem>}
+      </Menu>
     </>
   );
 }
@@ -285,7 +280,7 @@ function StartMenu({ onLogout }: { onLogout: () => void }) {
   return (
     <>
       <div className="fixed inset-0 z-[9590]" onMouseDown={() => os.setPopover(null)} />
-      <div className="anim-flyout glass absolute left-2 z-[9600] flex w-[620px] flex-col overflow-hidden rounded-[8px] border border-line text-fg shadow-[0_18px_60px_rgba(0,0,0,0.5)]" style={{ bottom: TASKBAR_H + 8, height: Math.min(640, window.innerHeight - TASKBAR_H - 24), background: 'color-mix(in srgb, var(--win-bg) 94%, transparent)' }}>
+      <Flyout className="anim-flyout absolute left-1 z-[9600] w-[620px]" style={{ bottom: TASKBAR_H + 4, height: Math.min(640, window.innerHeight - TASKBAR_H - 16) }}>
         <div className="px-6 pb-3 pt-5">
           <label className="flex h-[34px] items-center gap-2 rounded-[4px] border border-[var(--input-border)] bg-[var(--input-bg)] px-3 shadow-[inset_0_1px_2px_rgba(0,0,0,0.07)]">
             <Search size={15} className="text-muted" />
@@ -360,18 +355,19 @@ function StartMenu({ onLogout }: { onLogout: () => void }) {
             <span className="text-left leading-tight"><span className="block text-[12px]">{g.character.name}</span><span className="block text-[10.5px] text-muted">{job ? job.title : g.businesses.length ? `Founder, ${g.businesses[0].name}` : 'Looking for work'}</span></span>
           </button>
           <div className="flex items-center gap-1">
-            <button className="btn btn-ghost !h-8 !px-2" title="Control Panel" aria-label="Control Panel" onClick={() => launch('settings')}><Cog size={16} /></button>
-            <button className="btn btn-ghost !h-8 !px-2" title="Power" aria-label="Power" onClick={() => setPower((v) => !v)}><Power size={16} /></button>
+            <button className="btn btn-ghost !h-8 !px-2" title="Control Panel" aria-label="Control Panel" onClick={() => launch('settings')}><Glossy name="settings" size={20} /></button>
+            <button className="btn !h-8 gap-1.5 !px-2.5" title="Power" aria-label="Power" onClick={() => setPower((v) => !v)}><Glossy name="power" size={16} /> <span className="text-[11.5px]">Shut down</span> <ChevronRight size={12} className="-rotate-90" /></button>
           </div>
           {power && (
-            <div className="anim-flyout absolute bottom-[50px] right-5 w-56 overflow-hidden rounded-[6px] border border-line bg-base py-1 shadow-2xl">
-              <button className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-[12px] hover:bg-hover" onClick={async () => { await save(); setPower(false); sfx('good'); }}><Save size={14} /> Save now</button>
-              <button className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-[12px] hover:bg-hover" onClick={() => { act((s) => sleep(s)); os.setPopover(null); sfx('open'); }}><Moon size={14} /> Sleep until tomorrow</button>
-              <button className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-[12px] hover:bg-hover" onClick={() => { os.setPopover(null); onLogout(); }}><LogOut size={14} /> Sign out</button>
-            </div>
+            <Menu className="!w-52" style={{ bottom: 46, right: 20 }}>
+              <MenuItem icon="save" onClick={async () => { await save(); setPower(false); sfx('good'); }}>Save now</MenuItem>
+              <MenuItem icon="moon" onClick={() => { act((s) => sleep(s)); os.setPopover(null); sfx('open'); }}>Sleep until tomorrow</MenuItem>
+              <MenuSeparator />
+              <MenuItem icon="power" onClick={() => { os.setPopover(null); onLogout(); }}>Sign out</MenuItem>
+            </Menu>
           )}
         </div>
-      </div>
+      </Flyout>
     </>
   );
 }
@@ -396,36 +392,39 @@ function SleepButton() {
         <span className="text-[11.5px]">Sleep</span>
       </button>
       {confirm && (
-        <div className="anim-flyout absolute bottom-[44px] right-0 z-[9600] w-64 rounded-[8px] border border-line bg-base p-3 text-fg shadow-2xl">
-          <div className="text-[13px] font-semibold">Sleep already?</div>
-          <div className="mt-1 text-[12px] text-muted">You still have energy and time today. Sleeping now skips straight to tomorrow morning.</div>
-          <div className="mt-3 flex justify-end gap-2">
+        <Flyout title="Sleep" icon="moon" className="anim-flyout absolute bottom-[44px] right-0 z-[9600] w-72">
+          <div className="flex gap-3 p-3">
+            <Glossy name="moon" size={32} />
+            <div className="text-[12px] leading-relaxed">You still have energy and time today. Sleeping now skips straight to tomorrow morning.</div>
+          </div>
+          <div className="flex justify-end gap-2 border-t border-line bg-surface px-3 py-2">
             <button className="btn btn-sm" onClick={() => setConfirm(false)}>Not yet</button>
             <button className="btn btn-primary btn-sm" onClick={() => { setConfirm(false); act((s) => sleep(s)); sfx('open'); }}>Sleep</button>
           </div>
-        </div>
+        </Flyout>
       )}
     </div>
   );
 }
 
-function Popover({ children, align, width }: { children: React.ReactNode; align: 'center' | 'right' | 'left'; width: number }) {
+function Popover({ children, align, width, title, icon, right, footer }: { children: React.ReactNode; align: 'center' | 'right' | 'left'; width: number; title?: string; icon?: string; right?: React.ReactNode; footer?: React.ReactNode }) {
   const setPopover = useOS((s) => s.setPopover);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setPopover(null);
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [setPopover]);
-  const pos = align === 'center' ? { left: '50%', transform: 'translateX(-50%)' } : align === 'right' ? { right: 8 } : { left: 8 };
+  const pos = align === 'center' ? { left: '50%', transform: 'translateX(-50%)' } : align === 'right' ? { right: 4 } : { left: 4 };
   return (
     <>
       <div className="fixed inset-0 z-[9590]" onMouseDown={() => setPopover(null)} />
-      <div className="anim-flyout absolute z-[9600] overflow-hidden rounded-[8px] border border-line bg-base text-fg shadow-[0_16px_48px_rgba(0,0,0,0.45)]" style={{ width, bottom: TASKBAR_H + 8, ...pos }}>
+      <Flyout title={title} icon={icon} right={right} footer={footer} className="anim-flyout absolute z-[9600]" style={{ width, bottom: TASKBAR_H + 4, ...pos }}>
         {children}
-      </div>
+      </Flyout>
     </>
   );
 }
+
 
 function CalendarPopover() {
   const g = useGame((s) => s.game)!;
@@ -437,51 +436,55 @@ function CalendarPopover() {
   const events = upcomingEvents(g);
   useEffect(() => { useNotifHistory.getState().markSeen(); }, []);
   return (
-    <Popover align="right" width={680}>
+    <Popover align="right" width={700} title={`${WEEKDAYS[d.weekday]}day, ${d.dom} ${MONTHS[d.month]}, Year ${d.year}`} icon="calendar" right={<span className="text-[11px] text-muted">{d.seasonName} · day {g.time.day}</span>}>
       <div className="flex">
         <div className="flex w-[330px] flex-col border-r border-line">
-          <div className="flex items-center justify-between px-4 py-3">
-            <div className="flex items-center gap-2 text-[13px] font-semibold"><Bell size={14} /> Notifications</div>
-            {items.length > 0 && <button className="btn btn-ghost btn-sm" onClick={clear}>Clear</button>}
+          <div className="flex h-[34px] items-center justify-between border-b border-line bg-surface px-3">
+            <div className="flex items-center gap-2 text-[12px] font-bold"><Glossy name="messages" size={16} /> Notifications</div>
+            {items.length > 0 && <button className="btn btn-sm" onClick={clear}>Clear all</button>}
           </div>
-          <div className="max-h-[380px] min-h-[200px] flex-1 overflow-y-auto px-2 pb-2">
-            {items.length === 0 && <div className="py-16 text-center text-[13px] text-muted">No notifications</div>}
+          <div className="max-h-[380px] min-h-[220px] flex-1 overflow-y-auto">
+            {items.length === 0 && <div className="flex flex-col items-center gap-2 py-16 text-center text-[12px] text-muted"><Glossy name="messages" size={36} style={{ opacity: 0.55 }} />No new notifications</div>}
             {items.slice().reverse().map((n) => (
-              <div key={n.id} className="group relative mb-1 cursor-default rounded-xl bg-surface px-3 py-2 hover:bg-surface2" onClick={() => { if (n.app) { os.open(n.app, n.arg); os.setPopover(null); } }}>
-                <div className="flex items-center justify-between text-[12.5px] font-semibold">{n.title}<span className="text-[10.5px] font-normal text-muted">{fmtDate(n.day)} {fmtTime(n.minute)}</span></div>
-                <div className="text-[12px] text-muted">{n.body}</div>
-                <button className="absolute right-1 top-1 hidden rounded p-0.5 text-muted hover:bg-hover group-hover:block" onClick={(e) => { e.stopPropagation(); remove(n.id); }}><X size={12} /></button>
+              <div key={n.id} className="group relative flex cursor-default gap-2.5 border-b border-line px-3 py-2 hover:bg-hover" onClick={() => { if (n.app) { os.open(n.app, n.arg); os.setPopover(null); } }}>
+                <Glossy name={n.kind === 'bad' || n.kind === 'good' ? NOTE_ICON[n.kind] : (n.app && appRegistry[n.app]?.glyph) || NOTE_ICON[n.kind] || 'info'} size={22} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2 text-[12px] font-bold"><span className="truncate">{n.title}</span><span className="shrink-0 text-[10.5px] font-normal text-muted">{fmtDate(n.day)} {fmtTime(n.minute)}</span></div>
+                  <div className="text-[11.5px] leading-snug text-muted">{n.body}</div>
+                </div>
+                <button className="absolute right-1 top-1 hidden p-0.5 text-muted hover:bg-surface2 group-hover:block" style={{ borderRadius: 2 }} onClick={(e) => { e.stopPropagation(); remove(n.id); }} aria-label="Dismiss"><X size={12} /></button>
               </div>
             ))}
           </div>
         </div>
-        <div className="flex-1 p-4">
-          <div className="text-[12px] font-medium text-muted">{WEEKDAYS[d.weekday]}day</div>
-          <div className="text-[20px] font-semibold">{d.dom} {MONTHS[d.month]}, Year {d.year}</div>
-          <div className="mt-0.5 text-[12px] text-muted">{d.seasonName} · day {g.time.day} of your career</div>
-          <div className="mt-3 grid grid-cols-7 gap-0.5 text-center text-[11px]">
-            {WEEKDAYS.map((w) => <div key={w} className="py-1 font-semibold text-muted">{w[0]}</div>)}
-            {Array.from({ length: firstWeekday }, (_, i) => <div key={'e' + i} />)}
+        <div className="flex-1 p-3">
+          <div className="flex items-center justify-between">
+            <div className="text-[13px] font-bold">{MONTHS[d.month]} Year {d.year}</div>
+            <button className="btn btn-sm" onClick={() => { os.open('calendar'); os.setPopover(null); }}>Open Calendar</button>
+          </div>
+          <div className="mt-2 grid grid-cols-7 border-l border-t border-line text-center text-[11px]">
+            {WEEKDAYS.map((w) => <div key={w} className="border-b border-r border-line bg-surface py-1 font-bold text-muted">{w.slice(0, 2)}</div>)}
+            {Array.from({ length: firstWeekday }, (_, i) => <div key={'e' + i} className="border-b border-r border-line" />)}
             {Array.from({ length: 30 }, (_, i) => {
               const dd = firstOfMonth + i;
               const isToday = dd === g.time.day;
               const isPay = (dd - 1) % 7 === 6;
               const hasEvent = events.some((e) => e.day === dd);
               return (
-                <div key={i} className={`relative flex h-7 items-center justify-center rounded-full tnum ${isToday ? 'bg-accent font-bold text-accentfg' : dd < g.time.day ? 'text-muted' : ''}`}>
+                <div key={i} className={`relative flex h-[30px] items-start justify-end border-b border-r border-line px-1 pt-0.5 tnum ${isToday ? 'bg-accent font-bold text-accentfg' : dd < g.time.day ? 'text-muted' : 'hover:bg-hover'}`}>
                   {i + 1}
-                  {(isPay || hasEvent) && !isToday && <span className="absolute bottom-0.5 h-1 w-1 rounded-full" style={{ background: hasEvent ? 'var(--accent)' : '#2fb873' }} />}
+                  {(isPay || hasEvent) && !isToday && <span className="absolute bottom-1 left-1 h-[5px] w-[5px]" style={{ background: hasEvent ? 'var(--accent)' : '#2fb873' }} />}
                 </div>
               );
             })}
           </div>
-          <div className="mt-3 text-[12px] font-semibold text-muted">Coming up</div>
-          <div className="mt-1 space-y-1">
+          <div className="mt-3 text-[10.5px] font-bold uppercase tracking-wide text-muted">Coming up</div>
+          <div className="mt-1 border border-line" style={{ borderRadius: 3 }}>
             {events.slice(0, 5).map((e, i) => (
-              <div key={i} className="flex items-center gap-2 rounded-lg bg-surface px-2.5 py-1.5 text-[12px]">
-                <span className="h-2 w-2 rounded-full" style={{ background: e.color }} />
+              <div key={i} className={`flex items-center gap-2 px-2.5 py-1.5 text-[11.5px] ${i ? 'border-t border-line' : ''}`}>
+                <span className="h-[10px] w-[3px] shrink-0" style={{ background: e.color }} />
                 <span className="flex-1 truncate">{e.text}</span>
-                <span className="text-muted">{e.day === g.time.day ? 'Today' : e.day === g.time.day + 1 ? 'Tomorrow' : fmtDate(e.day)}</span>
+                <span className="shrink-0 text-muted">{e.day === g.time.day ? 'Today' : e.day === g.time.day + 1 ? 'Tomorrow' : fmtDate(e.day)}</span>
               </div>
             ))}
           </div>
@@ -522,65 +525,65 @@ function QuickSettings({ onLogout }: { onLogout: () => void }) {
   const os = useOS();
   const job = g.job ? JOB_BY_ID[g.job.titleId] : null;
   const dark = !['daylight', 'gold'].includes(g.settings.theme);
+  const cash = cashTotal(g);
+  const go = (app: string, arg?: string) => { os.open(app, arg); os.setPopover(null); };
   return (
-    <Popover align="right" width={340}>
-      <div className="p-3">
-        <div className="flex items-center gap-3 rounded-xl bg-surface p-3">
+    <Popover
+      align="right"
+      width={360}
+      title="Quick settings"
+      icon="settings"
+      right={<button className="btn btn-ghost btn-sm !h-5 !px-1.5 text-[11px]" onClick={() => go('settings')}>All settings</button>}
+      footer={<><span>{lastSaved ? `Saved ${Math.max(0, Math.round((Date.now() - lastSaved) / 1000))}s ago` : 'Not saved yet'}</span><span>Windoes 12</span></>}
+    >
+      <FlyoutSection>
+        <button className="flex w-full items-center gap-3 p-1 text-left hover:bg-hover" style={{ borderRadius: 3 }} onClick={() => go('goals')}>
           <Avatar name={g.character.name} size={40} />
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[14px] font-semibold">{g.character.name}</div>
-            <div className="truncate text-[12px] text-muted">{job ? job.title : g.businesses.length ? `Founder, ${g.businesses[0].name}` : 'Looking for work'}</div>
+            <div className="truncate text-[13px] font-bold">{g.character.name}</div>
+            <div className="truncate text-[11.5px] text-muted">{job ? job.title : g.businesses.length ? `Founder, ${g.businesses[0].name}` : 'Looking for work'}</div>
           </div>
           <div className="text-right">
-            <div className="text-[11px] text-muted">Balance</div>
-            <div className="text-[14px] font-semibold tnum">{money(cashTotal(g))}</div>
+            <div className="text-[10.5px] text-muted">Bank balance</div>
+            <div className={`text-[14px] font-bold tnum ${cash < 0 ? 'text-danger' : ''}`}>{money(cash)}</div>
           </div>
+        </button>
+      </FlyoutSection>
+      <FlyoutSection label="Status">
+        <div className="space-y-2">
+          <Meter icon="bolt" label="Energy" value={g.energy} color={g.energy > 60 ? '#2fb873' : g.energy > 25 ? '#f0a33a' : '#ef4f5f'} />
+          <Meter icon="caregiver" label="Health" value={Math.round(g.character.health)} color="#ef5a7e" />
+          <Meter icon="relaxed" label="Happiness" value={Math.round(g.character.happiness)} color="#f0a12f" />
         </div>
-        <div className="mt-3 space-y-2.5 px-1">
-          <Meter icon={<Zap size={13} />} label="Energy" value={g.energy} color={g.energy > 60 ? '#2fb873' : g.energy > 25 ? '#f0a33a' : '#ef4f5f'} />
-          <Meter icon={<Heart size={13} />} label="Health" value={Math.round(g.character.health)} color="#ef5a7e" />
-          <Meter icon={<Smile size={13} />} label="Happiness" value={Math.round(g.character.happiness)} color="#f0a12f" />
+      </FlyoutSection>
+      <FlyoutSection label="Settings">
+        <div className="grid grid-cols-4 gap-1.5">
+          <Tile on={g.settings.sound} icon="sound" label="Sound" sub={g.settings.sound ? 'On' : 'Muted'} onClick={() => act((s) => { s.settings.sound = !s.settings.sound; }, { quiet: true })} />
+          <Tile on={dark} icon="moon" label="Dark mode" sub={dark ? 'On' : 'Off'} onClick={() => act((s) => { s.settings.theme = dark ? 'daylight' : 'graphite'; }, { quiet: true })} />
+          <Tile on={!g.settings.hideGambling} icon="gamepad" label="Casinos" sub={g.settings.hideGambling ? 'Hidden' : 'Shown'} onClick={() => act((s) => { s.settings.hideGambling = !s.settings.hideGambling; }, { quiet: true })} />
+          <Tile on={g.settings.autopilotWork} icon="bolt" label="Autopilot" sub={g.settings.autopilotWork ? 'On' : 'Off'} onClick={() => act((s) => { s.settings.autopilotWork = !s.settings.autopilotWork; }, { quiet: true })} />
+          <Tile icon="save" label="Save now" onClick={() => { save(); sfx('good'); }} />
+          <Tile icon="appearance" label="Personalise" onClick={() => go('settings', 'appearance')} />
+          <Tile icon="monitor" label="Task Manager" onClick={() => go('monitor')} />
+          <Tile icon="power" label="Sign out" onClick={() => { os.setPopover(null); onLogout(); }} />
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <QuickTile on={g.settings.sound} icon={g.settings.sound ? <Volume2 size={15} /> : <VolumeX size={15} />} label="Sound" onClick={() => act((s) => { s.settings.sound = !s.settings.sound; }, { quiet: true })} />
-          <QuickTile on={dark} icon={dark ? <Moon size={15} /> : <Sun size={15} />} label={dark ? 'Dark style' : 'Light style'} onClick={() => act((s) => { s.settings.theme = dark ? 'daylight' : 'graphite'; }, { quiet: true })} />
-          <QuickTile on={!g.settings.hideGambling} icon={<Gamepad2 size={15} />} label={g.settings.hideGambling ? 'Gambling hidden' : 'Gambling shown'} onClick={() => act((s) => { s.settings.hideGambling = !s.settings.hideGambling; }, { quiet: true })} />
-          <QuickTile on={g.settings.autopilotWork} icon={<Zap size={15} />} label="Autopilot work" onClick={() => act((s) => { s.settings.autopilotWork = !s.settings.autopilotWork; }, { quiet: true })} />
+        <div className="mt-3 flex items-center gap-2.5">
+          <Glossy name="sound" size={18} />
+          <input type="range" aria-label="Volume" min={0} max={1} step={0.05} value={g.settings.volume} onChange={(e) => act((s) => { s.settings.volume = Number(e.target.value); }, { quiet: true })} className="flex-1 accent-[var(--accent)]" />
+          <span className="w-8 text-right text-[11px] tnum text-muted">{Math.round(g.settings.volume * 100)}</span>
         </div>
-        <div className="mt-3 flex items-center gap-3 px-1">
-          <Volume2 size={14} className="text-muted" />
-          <input type="range" min={0} max={1} step={0.05} value={g.settings.volume} onChange={(e) => act((s) => { s.settings.volume = Number(e.target.value); }, { quiet: true })} className="flex-1 accent-[var(--accent)]" />
-        </div>
-        <div className="mt-3 flex items-center justify-between border-t border-line pt-3">
-          <div className="text-[11px] text-muted">{lastSaved ? `Saved ${Math.max(0, Math.round((Date.now() - lastSaved) / 1000))}s ago` : 'Not saved yet'}</div>
-          <div className="flex gap-1">
-            <button className="btn btn-ghost btn-sm !px-2" title="Save now" onClick={() => save()}><Save size={14} /></button>
-            <button className="btn btn-ghost btn-sm !px-2" title="Control Panel" onClick={() => { os.open('settings'); os.setPopover(null); }}><Cog size={14} /></button>
-            <button className="btn btn-ghost btn-sm !px-2" title="Log out" onClick={() => { os.setPopover(null); onLogout(); }}><LogOut size={14} /></button>
-          </div>
-        </div>
-      </div>
+      </FlyoutSection>
     </Popover>
   );
 }
 
-function Meter({ icon, label, value, color }: { icon: React.ReactNode; label: string; value: number; color: string }) {
+function Meter({ icon, label, value, color }: { icon: string; label: string; value: number; color: string }) {
   return (
-    <div className="flex items-center gap-2 text-[12px]">
-      <span className="text-muted">{icon}</span>
-      <span className="w-[70px] text-muted">{label}</span>
-      <div className="progress flex-1"><div style={{ width: `${value}%`, background: color }} /></div>
-      <span className="w-7 text-right font-semibold tnum">{value}</span>
+    <div className="flex items-center gap-2 text-[11.5px]">
+      <Glossy name={icon} size={16} />
+      <span className="w-[68px]">{label}</span>
+      <div className="progress flex-1 !h-[10px]"><div style={{ width: `${value}%`, background: `linear-gradient(color-mix(in srgb, ${color} 70%, white 30%), ${color})` }} /></div>
+      <span className="w-7 text-right font-bold tnum">{value}</span>
     </div>
   );
 }
-
-function QuickTile({ on, icon, label, onClick }: { on: boolean; icon: React.ReactNode; label: string; onClick: () => void }) {
-  return (
-    <button onClick={onClick} className={`flex h-11 items-center gap-2 rounded-full px-4 text-left text-[12.5px] font-semibold transition ${on ? 'bg-accent text-accentfg' : 'bg-surface2 text-fg hover:bg-hover'}`}>
-      {icon}
-      <span className="truncate">{label}</span>
-    </button>
-  );
-}
-

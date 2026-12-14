@@ -1,4 +1,4 @@
-import { Leaf, Home, ListOrdered, ArrowLeftRight, Target, Gauge, Shield, LogOut, Sparkles } from 'lucide-react';
+import { Leaf, Home, ListOrdered, ArrowLeftRight, Target, Gauge, Shield, LogOut, Sparkles } from '../iconsets/pi';
 import { useGame } from '../../store/game';
 import type { SiteProps } from '../types';
 import { A, AuthBox, NotFound, usd } from '../kit';

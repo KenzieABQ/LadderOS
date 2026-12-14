@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Mic, MicOff, Video as VideoIcon, VideoOff, PhoneOff, Clock, Shirt, Zap, CalendarDays, CheckCircle2 } from 'lucide-react';
 import { useGame } from '../../store/game';
 import { useOS, type Win } from '../../store/os';
-import { interviewOpen, completeInterview, titleOf, company, dressLevel } from '../../engine/jobs';
+import { interviewOpen, completeInterview, abandonInterview, titleOf, company, dressLevel } from '../../engine/jobs';
 import { interviewQuestions } from '../../engine/generators/questions';
 import { waitUntil } from '../../engine/time';
 import { seeded } from '../../engine/rng';
@@ -105,16 +105,19 @@ function Call({ ivId, onEnd, pick, act, open }: { ivId: string; onEnd: () => voi
     return () => { if (timer.current) clearInterval(timer.current); };
   }, [phase, qi, chosen]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // closing the window mid-call ends the interview with the answers given so far
-  const live = useRef({ phase, scores, total: questions.length });
-  live.current = { phase, scores, total: questions.length };
+  // closing the window mid-call is walking out: the company rejects you
+  const live = useRef(phase);
+  live.current = phase;
   useEffect(() => () => {
-    const { phase: ph, scores: sc, total } = live.current;
-    if (ph === 'intro' || ph === 'question') {
-      const raw = sc.reduce((a, b) => a + b, 0) / Math.max(1, total);
-      useGame.getState().act((s) => completeInterview(s, ivId, raw));
-    }
+    if (live.current === 'intro' || live.current === 'question') useGame.getState().act((s) => abandonInterview(s, ivId));
   }, [ivId]);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const leaveNow = () => {
+    live.current = 'done';
+    if (timer.current) clearInterval(timer.current);
+    act((s) => abandonInterview(s, ivId));
+    onEnd();
+  };
 
   // scripted transitions
   useEffect(() => {
@@ -156,7 +159,7 @@ function Call({ ivId, onEnd, pick, act, open }: { ivId: string; onEnd: () => voi
 
   // lobby
   if (phase === 'lobby' || phase === 'done') {
-    const done = iv.status === 'done' || phase === 'done';
+    const done = iv.status === 'done' || iv.status === 'left' || phase === 'done';
     const sameDayEarly = iv.day === g.time.day && g.time.minute < iv.minute - 30;
     return (
       <div className="flex h-full flex-col bg-[#14161b] text-white">
@@ -174,7 +177,11 @@ function Call({ ivId, onEnd, pick, act, open }: { ivId: string; onEnd: () => voi
               <div className={`flex items-center gap-2 ${dressHave < dressNeed ? 'text-[#ffb35c]' : ''}`}><Shirt size={15} className="text-white/60" /> Dress: {DRESS_NAMES[dressNeed]}{dressHave < dressNeed ? ` (you have ${DRESS_NAMES[dressHave].toLowerCase()}: costs points)` : ' ✓'}</div>
             </div>
             {done ? (
+              iv.status === 'left' ? (
+              <div className="mt-5 rounded-lg bg-[#ef4444]/15 px-3 py-2.5 text-[13px] text-[#fca5a5]">You left this interview early. {c.name} rejected the application.</div>
+            ) : (
               <div className="mt-5 flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2.5 text-[13px]"><CheckCircle2 size={16} className="text-[#4ade80]" /> Interview finished{iv.score !== undefined ? ` (score ${Math.round(iv.score * 100)})` : ''}. The reply comes by mail.</div>
+            )
             ) : chk.ok ? (
               <button className="mt-5 w-full rounded-full bg-[#2f80ff] py-2.5 text-[14px] font-semibold hover:bg-[#4a90ff]" onClick={join}>Join now</button>
             ) : (
@@ -197,7 +204,7 @@ function Call({ ivId, onEnd, pick, act, open }: { ivId: string; onEnd: () => voi
   const talking = phase === 'intro' || (phase === 'question' && left > secs - 2.2 && chosen === null) || phase === 'outro';
   const caption = phase === 'connecting' ? 'Connecting…' : phase === 'intro' ? `Hi ${g.character.name.split(' ')[0]}, I'm ${interviewer.split(' ')[0]} from ${c.name}. Thanks for joining! I have ${questions.length} questions for you.` : phase === 'question' ? q.q : result?.ok ? `Thanks, that's everything from me. We'll be in touch soon!` : result ? result.text : 'One moment…';
   return (
-    <div className="flex h-full flex-col bg-[#14161b] text-white">
+    <div className="relative flex h-full flex-col bg-[#14161b] text-white">
       <div className="relative min-h-0 flex-1 p-4">
         <div className="relative h-full overflow-hidden rounded-2xl bg-[#262a33]">
           {phase === 'connecting' ? <div className="flex h-full flex-col items-center justify-center gap-3 text-white/70"><div className="h-10 w-10 animate-spin rounded-full border-2 border-white/20 border-t-white" />Connecting to {c.name}…</div> : <Face seed={ivId} talking={talking} shirt={c.color} />}
@@ -228,7 +235,19 @@ function Call({ ivId, onEnd, pick, act, open }: { ivId: string; onEnd: () => voi
           <button className="rounded-full bg-[#ef4444] px-5 py-2 font-semibold hover:bg-[#f05252]" onClick={onEnd}>End call</button>
         </div>
       )}
-      <Controls mic={mic} cam={cam} setMic={setMic} setCam={setCam} onLeave={phase === 'outro' ? onEnd : undefined} />
+      {confirmLeave && (phase === 'intro' || phase === 'question') && (
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/60">
+          <div className="w-[360px] border border-white/15 bg-[#1f232b] p-5 shadow-2xl" style={{ borderRadius: 6 }}>
+            <div className="text-[15px] font-semibold">Leave the interview?</div>
+            <div className="mt-2 text-[13px] leading-relaxed text-white/70">If you hang up now, {c.name} will treat it as walking out. Your application will be rejected and it costs a little reputation.</div>
+            <div className="mt-4 flex justify-end gap-2">
+              <button className="px-4 py-1.5 text-[13px] bg-white/10 hover:bg-white/20" style={{ borderRadius: 4 }} onClick={() => setConfirmLeave(false)}>Stay in the call</button>
+              <button className="px-4 py-1.5 text-[13px] font-semibold bg-[#ef4444] hover:bg-[#f05252]" style={{ borderRadius: 4 }} onClick={leaveNow}>Leave</button>
+            </div>
+          </div>
+        </div>
+      )}
+      <Controls mic={mic} cam={cam} setMic={setMic} setCam={setCam} onLeave={phase === 'outro' ? onEnd : phase === 'intro' || phase === 'question' ? () => setConfirmLeave(true) : undefined} />
     </div>
   );
 }

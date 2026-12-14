@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Search, Newspaper, Globe, Sparkles } from 'lucide-react';
+import { Search, Newspaper, Globe, Sparkles } from '../iconsets/tb';
 import { useGame } from '../../store/game';
 import type { GameState } from '../../engine/types';
 import type { SiteProps } from '../types';

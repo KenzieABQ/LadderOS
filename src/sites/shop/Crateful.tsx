@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Package, Shirt, Laptop, Cpu, Headphones, Lamp, Search, Truck, Check, ShoppingBag, LifeBuoy, Star, CreditCard, Landmark, MemoryStick, HardDrive, MonitorSpeaker, Bike, Calculator, Stethoscope, PenTool, Wrench, Armchair, Coffee, Speaker, Monitor, Image as ImageIcon, BookOpen, Sprout } from 'lucide-react';
+import { Package, Shirt, Laptop, Cpu, Headphones, Lamp, Search, Truck, Check, ShoppingBag, LifeBuoy, Star, CreditCard, Landmark, MemoryStick, HardDrive, MonitorSpeaker, Bike, Calculator, Stethoscope, PenTool, Wrench, Armchair, Coffee, Speaker, Monitor, Image as ImageIcon, BookOpen, Sprout } from '../iconsets/fa';
 import { useGame } from '../../store/game';
 import type { SiteProps } from '../types';
 import type { GameState, Delivery } from '../../engine/types';

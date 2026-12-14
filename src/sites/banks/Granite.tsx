@@ -1,4 +1,4 @@
-import { Users, CalendarHeart, Percent } from 'lucide-react';
+import { Users, CalendarHeart, Percent } from '../iconsets/bs';
 import { useGame } from '../../store/game';
 import type { SiteProps } from '../types';
 import { A, AuthBox, NotFound, usd } from '../kit';

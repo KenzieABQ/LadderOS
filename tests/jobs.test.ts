@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { newGame } from '../src/engine/state';
 import type { GameState } from '../src/engine/types';
 import { saveResume, deleteResume, MAX_RESUMES } from '../src/engine/resume';
-import { apply, completeInterview, acceptOffer, referralCodeValid, listing, titleOf, openListings, negotiate } from '../src/engine/jobs';
+import { apply, completeInterview, abandonInterview, acceptOffer, referralCodeValid, listing, titleOf, openListings, negotiate } from '../src/engine/jobs';
 import { workShift, canWork, promotionCheck, promotionWindow, weeklyPayroll, autopilotScore } from '../src/engine/work';
 import { advanceDay } from '../src/engine/time';
 import { cashTotal } from '../src/engine/bank';
@@ -119,6 +119,28 @@ describe('guided first session', () => {
     expect(shift.ok).toBe(true);
     expect(s.job!.earnedThisWeek).toBeGreaterThan(0);
     expect(canWork(s).ok).toBe(false); // one shift a day
+  });
+});
+
+describe('walking out of an interview', () => {
+  it('rejects the application, sends no offer and the tutorial still moves on', () => {
+    const s = game(true);
+    const id = resume(s);
+    for (const l of s.listings.filter((x) => x.tutorial)) apply(s, l.id, { resumeId: id });
+    const iv = s.interviews[0];
+    s.time.minute = iv.minute;
+    const rep = s.character.reputation;
+    expect(abandonInterview(s, iv.id).ok).toBe(true);
+    const app = s.applications.find((a) => a.id === iv.applicationId)!;
+    expect(app.status).toBe('rejected');
+    expect(s.offers.length).toBe(0);
+    expect(s.character.reputation).toBeLessThan(rep);
+    expect(s.mail.some((m) => /left our call/.test(m.body))).toBe(true);
+    // the company that never replied invites you instead
+    const next = s.interviews.find((i) => i.status === 'scheduled');
+    expect(next).toBeDefined();
+    expect(next!.id).not.toBe(iv.id);
+    expect(completeInterview(s, iv.id, 1).ok).toBe(false);
   });
 });
 

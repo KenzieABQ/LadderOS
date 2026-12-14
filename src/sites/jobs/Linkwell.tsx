@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Home, Briefcase, Users, Trophy, UserCircle, ThumbsUp, MessageSquare, Award, Sparkles, Send, Check } from 'lucide-react';
+import { Home, Briefcase, Users, Trophy, UserCircle, ThumbsUp, MessageSquare, Award, Sparkles, Send, Check } from '../iconsets/bs';
 import { useGame } from '../../store/game';
 import { useOS } from '../../store/os';
 import type { SiteProps } from '../types';

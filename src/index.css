@@ -475,3 +475,20 @@ select.input { padding-right: 4px; }
   --radius-2xl: 1rem;
   --radius-3xl: 1.5rem;
 }
+
+/* Site shapes (see siteShape): square and flat, tight and busy, or loud with hard offset shadows. */
+[data-win] .site-root[data-shape='square'], .site-root[data-shape='square'] {
+  --radius-sm: 0px; --radius-md: 0px; --radius-lg: 1px; --radius-xl: 2px; --radius-2xl: 2px; --radius-3xl: 3px;
+}
+.site-root[data-shape='square'] [class*='shadow'] { box-shadow: none !important; }
+[data-win] .site-root[data-shape='tight'], .site-root[data-shape='tight'] {
+  --radius-sm: 2px; --radius-md: 3px; --radius-lg: 4px; --radius-xl: 4px; --radius-2xl: 6px; --radius-3xl: 8px;
+}
+.site-root[data-shape='tight'] [class*='shadow-'] { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12) !important; }
+[data-win] .site-root[data-shape='hard'], .site-root[data-shape='hard'] {
+  --radius-sm: 0px; --radius-md: 2px; --radius-lg: 3px; --radius-xl: 4px; --radius-2xl: 6px; --radius-3xl: 8px;
+}
+.site-root[data-shape='hard'] [class*='shadow-'] { box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.88) !important; border: 2px solid #000 !important; }
+
+/* casino cards slide onto the table */
+@keyframes dealIn { from { transform: translateY(-14px) scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }

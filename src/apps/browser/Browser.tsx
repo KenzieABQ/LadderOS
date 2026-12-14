@@ -11,7 +11,7 @@ import type { SiteDef } from '../../sites/types';
 import { openFileById } from '../files/openFile';
 import { Boundary } from '../../ui/Boundary';
 import { SITE_MARKS, CompanyMark, companyShape } from '../../sites/logos';
-import { siteFontVars } from '../../sites/siteFonts';
+import { siteFontVars, siteShape } from '../../sites/siteFonts';
 
 // ---------------------------------------------------------------- url helpers
 export function normalizeUrl(raw: string): string {
@@ -377,7 +377,7 @@ function Page({ tab, url, go }: { tab: Tab; url: string; go: (u: string) => void
   if (site.gambling && hideGambling) return <div className="h-full overflow-y-auto"><Blocked go={go} /></div>;
   const C = site.component;
   return (
-    <div ref={scroller} className="site-root h-full overflow-y-auto" style={siteFontVars(domain) as CSSProperties}>
+    <div ref={scroller} className="site-root h-full overflow-y-auto" data-shape={siteShape(domain)} style={siteFontVars(domain) as CSSProperties}>
       <Boundary key={tab.loadId + url} label={domain} tone="light">
         <C path={path} query={query} go={go} domain={domain} session={session} setSession={(u) => setSession(domain, u)} />
       </Boundary>

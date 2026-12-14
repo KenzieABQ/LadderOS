@@ -248,3 +248,138 @@ describe('multi-step rounds', () => {
     expect(playDice(s, SITE, 1, 50, 'over').ok).toBe(true);
   });
 });
+
+// ---------------------------------------------------------------- games added in the casino rework
+import {
+  minesExactRTP, minesPlay, minesMultiplier, placeMines, playLimboRound, hiloPlay, hiloChance,
+  kenoExactRTP, kenoRound, kenoHitChance, wheelExactRTP, spinWheelRound, baccaratOdds, baccaratExactRTP, dealBaccarat, baccaratPayout,
+} from '../src/engine/casino/games';
+import { KENO_PAYS, WHEEL_SEGMENTS, type WheelRisk, type BaccaratSide, MINES_TILES } from '../src/config/casino';
+import { minesStart, minesPick, minesCashOut, hiloBegin, hiloMove, hiloCashOut, playKeno, playBaccarat, playLimbo, playWheel, resolvePendingRounds } from '../src/engine/casino/play';
+
+describe('return to player of the new games (play money only)', () => {
+  it('Mines: every mine count and cash-out point returns about the same edge', () => {
+    for (const mines of [1, 3, 5, 10, 24]) {
+      for (let safe = 1; safe <= Math.min(6, MINES_TILES - mines); safe++) {
+        const exact = minesExactRTP(mines, safe);
+        if (minesMultiplier(mines, safe) < 1000) expect(exact, `${mines} mines, ${safe} safe`).toBeGreaterThanOrEqual(RTP_MIN);
+        expect(exact).toBeLessThanOrEqual(RTP_MAX);
+      }
+    }
+    for (const [i, [mines, safe]] of [[3, 2], [5, 4], [1, 10]].entries()) {
+      const sim = simulate(60 + i, ROUNDS, (r) => [1, minesPlay(r, 1, mines, safe)]);
+      expect(inRange(sim)).toBe(true);
+      expect(Math.abs(sim - minesExactRTP(mines, safe))).toBeLessThan(0.015);
+    }
+  });
+
+  it('Mines fields hold exactly the chosen number of distinct mines', () => {
+    const rand = mulberry(9);
+    for (let i = 0; i < 2000; i++) {
+      const n = 1 + (i % 24);
+      const f = placeMines(rand, n);
+      expect(new Set(f).size).toBe(n);
+      expect(f.every((x) => x >= 0 && x < 25)).toBe(true);
+    }
+  });
+
+  it('Limbo at several targets', () => {
+    for (const [i, target] of [1.5, 2, 10].entries()) {
+      const sim = simulate(70 + i, ROUNDS, (r) => [1, playLimboRound(r, 1, target).payout]);
+      expect(inRange(sim)).toBe(true);
+    }
+  });
+
+  it('Hi-Lo: any number of guesses returns the same edge', () => {
+    expect(hiloChance(7, 'higher')).toBeCloseTo(7 / 13);
+    expect(hiloChance(1, 'lower')).toBeCloseTo(1 / 13);
+    for (const [i, steps] of [1, 3, 6].entries()) {
+      const sim = simulate(80 + i, ROUNDS, (r) => [1, hiloPlay(r, 1, steps)]);
+      expect(inRange(sim)).toBe(true);
+    }
+  });
+
+  it('Harbour Keno: every number of picks', () => {
+    for (let n = 1; n <= 10; n++) {
+      const total = KENO_PAYS[n].reduce((t, _, h) => t + kenoHitChance(n, h), 0);
+      expect(total).toBeCloseTo(1, 9);
+      expect(inRange(kenoExactRTP(n)), `${n} picks: ${kenoExactRTP(n)}`).toBe(true);
+    }
+    for (const [i, picks] of [[7], [1, 2, 3, 4], [5, 10, 15, 20, 25, 30, 35, 40]].entries()) {
+      const sim = simulate(90 + i, ROUNDS, (r) => [1, kenoRound(r, 1, picks).payout]);
+      expect(Math.abs(sim - kenoExactRTP(picks.length))).toBeLessThan(picks.length > 6 ? 0.04 : 0.015);
+    }
+  });
+
+  it("Captain's Wheel at every risk level", () => {
+    for (const [i, risk] of (Object.keys(WHEEL_SEGMENTS) as WheelRisk[]).entries()) {
+      expect(WHEEL_SEGMENTS[risk]).toHaveLength(30);
+      expect(inRange(wheelExactRTP(risk))).toBe(true);
+      const sim = simulate(100 + i, ROUNDS, (r) => [1, spinWheelRound(r, 1, risk).payout]);
+      expect(Math.abs(sim - wheelExactRTP(risk))).toBeLessThan(risk === 'high' ? 0.03 : 0.006);
+    }
+  });
+
+  it('Gull Baccarat: exact odds match the simulation, every bet in range', () => {
+    const o = baccaratOdds();
+    expect(o.player + o.banker + o.tie).toBeCloseTo(1, 9);
+    expect(o.banker).toBeGreaterThan(o.player);
+    for (const [i, side] of (['player', 'banker', 'tie'] as BaccaratSide[]).entries()) {
+      expect(inRange(baccaratExactRTP(side)), side).toBe(true);
+      const sim = simulate(110 + i, ROUNDS, (r) => [1, baccaratPayout({ [side]: 1 }, dealBaccarat(r).winner)]);
+      expect(Math.abs(sim - baccaratExactRTP(side))).toBeLessThan(side === 'tie' ? 0.03 : 0.006);
+    }
+  });
+});
+
+describe('new casino rounds through the wallet', () => {
+  it('Mines: a cash-out pays the shown multiplier; a mine pays nothing', () => {
+    const s = funded(12, 200);
+    expect(minesStart(s, SITE, 10, 3).ok).toBe(true);
+    expect(s.casino[SITE].wallet).toBe(190);
+    const field = s.casinoPending!.mines!.field;
+    const safe = [...Array(25).keys()].filter((t) => !field.includes(t));
+    expect(minesCashOut(s).ok).toBe(false); // nothing opened yet
+    minesPick(s, safe[0]);
+    minesPick(s, safe[1]);
+    const r = minesCashOut(s);
+    expect(r.ok).toBe(true);
+    expect(s.casino[SITE].wallet).toBeCloseTo(190 + 10 * minesMultiplier(3, 2), 2);
+    expect(minesStart(s, SITE, 10, 3).ok).toBe(true);
+    const boom = minesPick(s, s.casinoPending!.mines!.field[0]);
+    expect(boom.data?.payout).toBe(0);
+    expect(s.casinoPending?.mines).toBeUndefined();
+  });
+
+  it('Hi-Lo: needs a real guess before cash-out, and settles overnight', () => {
+    const s = funded(13, 200);
+    expect(hiloBegin(s, SITE, 5).ok).toBe(true);
+    expect(hiloCashOut(s).ok).toBe(false);
+    resolvePendingRounds(s); // nothing guessed: the stake comes back
+    expect(s.casino[SITE].wallet).toBe(200);
+    expect(s.casino[SITE].history.at(-1)?.game).toBe('Hi-Lo');
+    let guard = 0;
+    hiloBegin(s, SITE, 5);
+    while (s.casinoPending?.hilo && guard++ < 50) {
+      const rank = s.casinoPending.hilo.card.rank;
+      hiloMove(s, rank <= 7 ? 'higher' : 'lower');
+      if (s.casinoPending?.hilo?.guesses) { hiloCashOut(s); break; }
+    }
+    expect(s.casinoPending?.hilo).toBeUndefined();
+  });
+
+  it('Keno, Baccarat, Limbo and the Wheel validate their input', () => {
+    const s = funded(14, 200);
+    expect(playKeno(s, SITE, 1, []).ok).toBe(false);
+    expect(playKeno(s, SITE, 1, [1, 1]).ok).toBe(false);
+    expect(playKeno(s, SITE, 1, [...Array(11)].map((_, i) => i + 1)).ok).toBe(false);
+    expect(playKeno(s, SITE, 1, [3, 9, 27]).ok).toBe(true);
+    expect(playBaccarat(s, SITE, {}).ok).toBe(false);
+    expect(playBaccarat(s, SITE, { player: 0.5 }).ok).toBe(false);
+    expect(playBaccarat(s, SITE, { banker: 2, tie: 1 }).ok).toBe(true);
+    expect(playLimbo(s, SITE, 1, 1).ok).toBe(false);
+    expect(playLimbo(s, SITE, 1, 2).ok).toBe(true);
+    expect(playWheel(s, SITE, 1, 'medium').ok).toBe(true);
+    expect(s.casino[SITE].history.map((h) => h.game)).toEqual(['Harbour Keno', 'Gull Baccarat', 'Limbo', "Captain's Wheel"]);
+  });
+});

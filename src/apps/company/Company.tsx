@@ -9,7 +9,7 @@ import { masteryOf, MASTERY_RANKS } from '../../engine/work';
 import { PATH_NAMES, PATH_COLORS } from '../../config/skills';
 import { ENERGY } from '../../config/economy';
 import { fmtDate, money } from '../../engine/calendar';
-import { Empty, Stat, Progress } from '../../ui/common';
+import { Empty, Stat, Progress, Glyph } from '../../ui/common';
 import { LineChart, Bars } from '../../ui/charts';
 import { sfx } from '../../os/sound';
 import { TASKS } from '../work/Work';
@@ -58,7 +58,7 @@ export function CompanyApp({ win }: { win: Win }) {
           {g.businesses.map((x) => <option key={x.id} value={x.id}>{x.name}{x.acquired ? ' (acquired)' : ''}</option>)}
         </select>
         {items.map(([id, label, Icon]) => (
-          <button key={id} onClick={() => setTab(id)} className={`side-item ${tab === id ? 'active' : ''}`}><Icon size={15} /> <span className="flex-1 text-left">{label}</span></button>
+          <button key={id} onClick={() => setTab(id)} className={`side-item ${tab === id ? 'active' : ''}`}><Glyph icon={Icon} /> <span className="flex-1 text-left">{label}</span></button>
         ))}
         <div className="mt-auto rounded-lg bg-surface p-2.5 text-[11.5px] text-muted">
           <div className="font-semibold text-fg">{b.name}</div>

@@ -146,139 +146,191 @@ export function SetupWizard({ onDone, onBack }: { onDone: () => void; onBack: ()
     onDone();
   };
 
-  const Option = ({ on, title, desc, extra, onClick }: { on: boolean; title: string; desc: string; extra?: string; onClick: () => void }) => (
-    <button onClick={onClick} className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${on ? 'border-accent bg-accentsoft' : 'border-line bg-surface hover:bg-surface2'}`}>
-      <div className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-accent bg-accent text-white' : 'border-line'}`}>{on && <Check size={12} strokeWidth={3} />}</div>
-      <div className="min-w-0">
-        <div className="text-[14px] font-semibold text-fg">{title}</div>
-        <div className="text-[12.5px] text-muted">{desc}</div>
-        {extra && <div className="mt-1 text-[11.5px] font-medium text-accent">{extra}</div>}
+  const Option = ({ on, title, desc, extra, icon, onClick, compact }: { on: boolean; title: string; desc: string; extra?: string; icon: string; onClick: () => void; compact?: boolean }) => (
+    <button
+      onClick={onClick}
+      role="radio"
+      aria-checked={on}
+      className={`group flex w-full items-center gap-3 border text-left transition-colors ${compact ? 'px-2.5 py-2' : 'px-3 py-2.5'} ${on ? 'border-accent bg-accentsoft' : 'border-line bg-base hover:border-[color-mix(in_srgb,var(--accent)_45%,var(--line))] hover:bg-hover'}`}
+      style={{ borderRadius: 4, boxShadow: on ? 'inset 0 0 0 1px var(--accent)' : undefined }}
+    >
+      <Glossy name={icon} size={compact ? 34 : 40} />
+      <div className="min-w-0 flex-1">
+        <div className="text-[13px] font-bold text-fg">{title}</div>
+        <div className="mt-0.5 text-[11.5px] leading-snug text-muted">{desc}</div>
+        {extra && <div className="mt-1 text-[11px] text-accent">{extra}</div>}
       </div>
+      <span className={`flex h-[16px] w-[16px] shrink-0 items-center justify-center rounded-full border ${on ? 'border-accent' : 'border-[var(--input-border)] bg-[var(--input-bg)]'}`} style={{ boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.12)' }}>
+        {on && <span className="h-[8px] w-[8px] rounded-full bg-accent" />}
+      </span>
     </button>
   );
 
+  const heading = (title: string, sub?: string) => (
+    <div className="mb-4 border-b border-line pb-3">
+      <div className="text-[19px] font-bold text-fg">{title}</div>
+      {sub && <div className="mt-1 text-[12px] text-muted">{sub}</div>}
+    </div>
+  );
+  const summary: [string, string, string][] = [
+    ['Education', EDUCATION[scenario === 'nodegree' ? 'highschool' : education].name, EDU_ICON[scenario === 'nodegree' ? 'highschool' : education]],
+    ['Strength', scenario === 'nodegree' ? 'None (scenario)' : STRENGTHS[strength].name, scenario === 'nodegree' ? 'user' : STR_ICON[strength]],
+    ['Difficulty', DIFFICULTY[difficulty].name, DIFF_ICON[difficulty]],
+    ['Scenario', SCENARIOS[scenario].name, SCEN_ICON[scenario]],
+    ['Money', scenario === 'jobloss' ? '$600' : '$150', 'ledgerpro'],
+    ['First rent', `$90 on ${fmtDate(7)}`, 'calendar'],
+  ];
+
   return (
-    <div className="fixed inset-0" data-theme="daylight" data-accent="blue">
+    <div className="os-ui fixed inset-0" data-theme="daylight" data-accent="blue">
       <Wallpaper id="glasswave" className="blur-lg" />
       <div className="absolute inset-0 bg-black/40" />
       <div className="relative flex h-full items-center justify-center p-4">
-        <div className="anim-win flex h-[min(620px,92vh)] w-[min(860px,96vw)] overflow-hidden rounded-[8px] border border-line bg-base text-fg shadow-2xl">
-          <div className="hidden w-[220px] shrink-0 flex-col border-r border-line bg-surface p-5 sm:flex">
-            <div className="flex items-center gap-2"><OSLogo size={28} /><div className="text-[14px] font-semibold">Windoes 12 setup</div></div>
-            <div className="mt-6 space-y-1">
-              {STEPS.map((s, i) => (
-                <div key={s} className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] ${i === step ? 'bg-accentsoft font-semibold text-accent' : i < step ? 'text-fg' : 'text-muted'}`}>
-                  <div className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${i < step ? 'bg-accent text-white' : i === step ? 'border-2 border-accent' : 'border border-line'}`}>{i < step ? <Check size={11} strokeWidth={3} /> : i + 1}</div>
-                  {s}
-                </div>
-              ))}
-            </div>
+        <div className="anim-win flex h-[min(640px,94vh)] w-[min(900px,96vw)] flex-col overflow-hidden border text-fg" style={{ borderRadius: 'var(--win-radius)', borderColor: 'rgba(30,40,60,0.45)', boxShadow: '0 24px 70px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.25) inset' }}>
+          {/* title bar, like every Windoes 12 window */}
+          <div className="flex h-[34px] shrink-0 items-center gap-2 border-b border-line px-3 text-[12px]" style={{ background: 'linear-gradient(#f7f9fc, #e4e9f0)' }}>
+            <OSLogo size={18} />
+            <span className="flex-1">Windoes 12 Setup</span>
+            <span className="text-[11px] text-muted">Step {step + 1} of {STEPS.length}</span>
           </div>
-          <div className="flex min-w-0 flex-1 flex-col">
-            <div className="min-h-0 flex-1 overflow-y-auto p-7">
-              {busy ? (
-                <div className="flex h-full flex-col items-center justify-center gap-4">
-                  <div className="h-8 w-8 rounded-full border-[3px] border-line border-t-accent" style={{ animation: 'spin 0.8s linear infinite' }} />
-                  <div className="text-[15px] font-semibold">Setting up your desktop…</div>
-                  <div className="text-[13px] text-muted">Generating Port Halden: companies, markets, job listings.</div>
-                </div>
-              ) : step === 0 ? (
-                <div>
-                  <div className="text-[26px] font-semibold">Welcome to Port Halden</div>
-                  <p className="mt-3 text-[14px] leading-relaxed text-muted">You just moved into a shared room with $150 in the bank and rent due in seven days. This computer is your way up: find work, pay your bills, learn skills, and climb from barista to boardroom and beyond.</p>
-                  <div className="mt-6 grid grid-cols-3 gap-3 text-[12.5px]">
-                    {[['Realistic', 'Taxes, rent, rejections and slow promotions.'], ['Long-term', 'Always a next goal, never a real-life timer.'], ['Fictional', 'Every company, site and person is made up.']].map(([t, d]) => (
-                      <div key={t} className="card p-3"><div className="font-semibold">{t}</div><div className="mt-1 text-muted">{d}</div></div>
-                    ))}
+          <div className="flex min-h-0 flex-1 bg-base">
+            <div className="hidden w-[210px] shrink-0 flex-col border-r border-line sm:flex" style={{ background: 'linear-gradient(#eef3f9, #e2e9f2)' }}>
+              <div className="flex items-center gap-2.5 border-b border-line px-4 py-4">
+                <OSLogo size={34} />
+                <div className="leading-tight"><div className="text-[13px] font-bold">Windoes 12</div><div className="text-[10.5px] text-muted">Set up your new life</div></div>
+              </div>
+              <div className="flex-1 space-y-[2px] p-2">
+                {STEPS.map((st, i) => (
+                  <div key={st} className={`side-item ${i === step ? 'active' : ''} ${i > step ? 'opacity-60' : ''}`}>
+                    <Glossy name={STEP_ICON[i]} size={18} />
+                    <span className="flex-1">{st}</span>
+                    {i < step && <Check size={13} className={i === step ? '' : 'text-success'} strokeWidth={3} />}
                   </div>
-                  <div className="mt-6 text-[12.5px] text-muted">Game time pauses when you close the game. A game day is about 8 minutes of play.</div>
-                </div>
-              ) : step === 1 ? (
-                <div>
-                  <div className="text-[22px] font-semibold">About you</div>
-                  <div className="mt-5 space-y-4">
-                    <label className="block">
-                      <div className="mb-1.5 text-[12.5px] font-semibold text-muted">Full name</div>
-                      <input autoFocus className="input w-full !h-10 !text-[15px]" value={name} onChange={(e) => setName(e.target.value.slice(0, 32))} placeholder="e.g. Alex Rivers" onKeyDown={(e) => e.key === 'Enter' && valid && setStep(2)} />
-                    </label>
-                    <label className="block">
-                      <div className="mb-1.5 text-[12.5px] font-semibold text-muted">Age (18 or older)</div>
-                      <input type="number" min={18} max={70} className="input w-32 !h-10 !text-[15px]" value={age} onChange={(e) => setAge(Number(e.target.value))} />
-                    </label>
-                    {name.trim().length >= 2 && (
-                      <div className="flex items-center gap-3 rounded-xl bg-surface p-3"><Avatar name={name} size={44} /><div><div className="font-semibold">{name}</div><div className="text-[12px] text-muted">{age} years old · Eastgate, Port Halden</div></div></div>
-                    )}
-                    {age < 18 && <div className="text-[12.5px] text-danger">You must be 18 or older.</div>}
+                ))}
+              </div>
+              <div className="border-t border-line p-3 text-[10.5px] leading-snug text-muted">Every company, website and person in Port Halden is fictional.</div>
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col">
+              <div className="min-h-0 flex-1 overflow-y-auto px-7 py-6">
+                {busy ? (
+                  <div className="flex h-full flex-col items-center justify-center gap-4">
+                    <div className="boot-dots" style={{ filter: 'invert(1)' }}>{[0, 1, 2, 3, 4].map((i) => <i key={i} />)}</div>
+                    <div className="text-[14px] font-bold">Setting up your desktop…</div>
+                    <div className="text-[12px] text-muted">Generating Port Halden: companies, markets, job listings.</div>
+                    <div className="progress w-64"><div style={{ width: '70%' }} /></div>
                   </div>
-                </div>
-              ) : step === 2 ? (
-                <div>
-                  <div className="text-[22px] font-semibold">Education</div>
-                  <div className="mt-1 text-[13px] text-muted">More education means more starting skills, and more student debt.</div>
-                  <div className="mt-4 space-y-2">
-                    {(Object.keys(EDUCATION) as Education[]).map((k) => (
-                      <Option key={k} on={education === k} onClick={() => setEducation(k)} title={EDUCATION[k].name} desc={EDUCATION[k].desc} extra={EDUCATION[k].debt ? `Student loan: $${EDUCATION[k].debt.toLocaleString()}` : 'No debt'} />
-                    ))}
+                ) : step === 0 ? (
+                  <div>
+                    <div className="flex items-center gap-4 border-b border-line pb-4">
+                      <Glossy name="sunrise" size={64} />
+                      <div>
+                        <div className="text-[21px] font-bold">Welcome to Port Halden</div>
+                        <div className="mt-1 text-[12px] text-muted">This takes about a minute.</div>
+                      </div>
+                    </div>
+                    <p className="mt-4 text-[13px] leading-relaxed">You just moved into a shared room with $150 in the bank and rent due in seven days. This computer is your way up: find work, pay your bills, learn skills, and climb from barista to boardroom and beyond.</p>
+                    <div className="mt-5 divide-y divide-line border border-line" style={{ borderRadius: 4 }}>
+                      {[['balance', 'Realistic', 'Taxes, rent, rejections and slow promotions.'], ['gradcap', 'Long-term', 'Always a next goal, never a real-life timer.'], ['people', 'Fictional', 'Every company, site and person is made up.']].map(([ic, t, d]) => (
+                        <div key={t} className="flex items-center gap-3 px-3 py-2.5"><Glossy name={ic} size={32} /><div><div className="text-[12.5px] font-bold">{t}</div><div className="text-[11.5px] text-muted">{d}</div></div></div>
+                      ))}
+                    </div>
+                    <div className="mt-4 flex items-center gap-2 text-[11.5px] text-muted"><Glossy name="clock" size={16} /> Game time pauses when you close the game. A game day is about 8 minutes of play.</div>
                   </div>
-                </div>
-              ) : step === 3 ? (
-                <div>
-                  <div className="text-[22px] font-semibold">Starting strength</div>
-                  <div className="mt-1 text-[13px] text-muted">What are you naturally good at?</div>
-                  <div className="mt-4 grid grid-cols-2 gap-2">
-                    {(Object.keys(STRENGTHS) as Strength[]).map((k) => (
-                      <Option key={k} on={strength === k} onClick={() => setStrength(k)} title={STRENGTHS[k].name} desc={STRENGTHS[k].desc} extra={STRENGTHS[k].perk} />
-                    ))}
+                ) : step === 1 ? (
+                  <div>
+                    {heading('About you', 'This is your character. Use any name you like; it never leaves this computer.')}
+                    <div className="flex gap-6">
+                      <div className="flex w-[120px] shrink-0 flex-col items-center gap-2 border border-line bg-surface p-3" style={{ borderRadius: 4 }}>
+                        {name.trim().length >= 2 ? <Avatar name={name} size={64} /> : <Glossy name="user" size={64} />}
+                        <div className="w-full truncate text-center text-[11px] text-muted">{name.trim() || 'New user'}</div>
+                      </div>
+                      <div className="flex-1 space-y-4">
+                        <label className="block">
+                          <div className="mb-1 text-[12px] font-bold">Full name</div>
+                          <input autoFocus className="input w-full !h-8 !text-[13px]" value={name} onChange={(e) => setName(e.target.value.slice(0, 32))} placeholder="e.g. Alex Rivers" onKeyDown={(e) => e.key === 'Enter' && valid && setStep(2)} />
+                        </label>
+                        <label className="block">
+                          <div className="mb-1 text-[12px] font-bold">Age</div>
+                          <div className="flex items-center gap-2"><input type="number" min={18} max={70} className="input w-24 !h-8 !text-[13px]" value={age} onChange={(e) => setAge(Number(e.target.value))} /><span className="text-[11.5px] text-muted">18 to 70</span></div>
+                        </label>
+                        <div className="text-[11.5px] text-muted">Home: Eastgate, Port Halden</div>
+                        {age < 18 && <div className="text-[12px] text-danger">You must be 18 or older.</div>}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              ) : step === 4 ? (
-                <div>
-                  <div className="text-[22px] font-semibold">Challenge</div>
-                  <div className="mt-4 text-[12.5px] font-semibold text-muted">Difficulty</div>
-                  <div className="mt-2 grid grid-cols-3 gap-2">
-                    {(Object.keys(DIFFICULTY) as Difficulty[]).map((k) => (
-                      <Option key={k} on={difficulty === k} onClick={() => setDifficulty(k)} title={DIFFICULTY[k].name} desc={DIFFICULTY[k].desc} />
-                    ))}
+                ) : step === 2 ? (
+                  <div>
+                    {heading('Education', 'More education means more starting skills, and more student debt.')}
+                    <div className="space-y-1.5" role="radiogroup">
+                      {(Object.keys(EDUCATION) as Education[]).map((k) => (
+                        <Option key={k} icon={EDU_ICON[k]} on={education === k} onClick={() => setEducation(k)} title={EDUCATION[k].name} desc={EDUCATION[k].desc} extra={EDUCATION[k].debt ? `Student loan: $${EDUCATION[k].debt.toLocaleString()}` : 'No debt'} />
+                      ))}
+                    </div>
                   </div>
-                  <div className="mt-5 text-[12.5px] font-semibold text-muted">Scenario</div>
-                  <div className="mt-2 grid grid-cols-2 gap-2">
-                    {(Object.keys(SCENARIOS) as ScenarioId[]).map((k) => (
-                      <Option key={k} on={scenario === k} onClick={() => setScenario(k)} title={SCENARIOS[k].name} desc={SCENARIOS[k].desc} />
-                    ))}
+                ) : step === 3 ? (
+                  <div>
+                    {heading('Starting strength', 'What are you naturally good at? Each strength adds skills and a small perk.')}
+                    <div className="grid grid-cols-2 gap-1.5" role="radiogroup">
+                      {(Object.keys(STRENGTHS) as Strength[]).map((k) => (
+                        <Option key={k} icon={STR_ICON[k]} on={strength === k} onClick={() => setStrength(k)} title={STRENGTHS[k].name} desc={STRENGTHS[k].desc} extra={STRENGTHS[k].perk} />
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ) : (
-                <div>
-                  <div className="text-[22px] font-semibold">Ready, {name.split(' ')[0]}?</div>
-                  <div className="mt-4 space-y-2 text-[13.5px]">
-                    {[
-                      ['Education', EDUCATION[scenario === 'nodegree' ? 'highschool' : education].name],
-                      ['Strength', scenario === 'nodegree' ? 'None (scenario)' : STRENGTHS[strength].name],
-                      ['Difficulty', DIFFICULTY[difficulty].name],
-                      ['Scenario', SCENARIOS[scenario].name],
-                      ['Money', scenario === 'jobloss' ? '$600' : '$150'],
-                      ['First rent', `$90 on ${fmtDate(7)}`],
-                    ].map(([k, v]) => (
-                      <div key={k} className="flex justify-between rounded-lg bg-surface px-3 py-2"><span className="text-muted">{k}</span><span className="font-semibold">{v}</span></div>
-                    ))}
+                ) : step === 4 ? (
+                  <div>
+                    {heading('Challenge', 'Pick how hard life is, and where your story starts.')}
+                    <div className="text-[11.5px] font-bold uppercase tracking-wide text-muted">Difficulty</div>
+                    <div className="mt-1.5 grid grid-cols-3 gap-1.5" role="radiogroup">
+                      {(Object.keys(DIFFICULTY) as Difficulty[]).map((k) => (
+                        <Option compact key={k} icon={DIFF_ICON[k]} on={difficulty === k} onClick={() => setDifficulty(k)} title={DIFFICULTY[k].name} desc={DIFFICULTY[k].desc} />
+                      ))}
+                    </div>
+                    <div className="mt-4 text-[11.5px] font-bold uppercase tracking-wide text-muted">Scenario</div>
+                    <div className="mt-1.5 grid grid-cols-2 gap-1.5" role="radiogroup">
+                      {(Object.keys(SCENARIOS) as ScenarioId[]).map((k) => (
+                        <Option compact key={k} icon={SCEN_ICON[k]} on={scenario === k} onClick={() => setScenario(k)} title={SCENARIOS[k].name} desc={SCENARIOS[k].desc} />
+                      ))}
+                    </div>
                   </div>
-                  {difficulty === 'hardcore' && <div className="mt-3 rounded-lg bg-[#e5484d]/15 px-3 py-2 text-[12.5px] text-danger">Hardcore keeps a single save. Starting this replaces any other hardcore run.</div>}
+                ) : (
+                  <div>
+                    {heading(`Ready, ${name.split(' ')[0]}?`, 'Check your choices. You can go back and change any of them.')}
+                    <div className="border border-line" style={{ borderRadius: 4 }}>
+                      {summary.map(([k, v, ic], i) => (
+                        <div key={k} className={`flex items-center gap-3 px-3 py-2 text-[12.5px] ${i % 2 ? 'bg-surface' : ''}`}>
+                          <Glossy name={ic} size={22} />
+                          <span className="w-28 text-muted">{k}</span>
+                          <span className="font-bold">{v}</span>
+                        </div>
+                      ))}
+                    </div>
+                    {difficulty === 'hardcore' && <div className="mt-3 flex items-center gap-2 border border-[#f3b4b6] bg-[#fdecec] px-3 py-2 text-[12px] text-[#b42318]" style={{ borderRadius: 4 }}><Glossy name="hardcore" size={20} /> Hardcore keeps a single save. Starting this replaces any other hardcore run.</div>}
+                  </div>
+                )}
+              </div>
+              {!busy && (
+                <div className="flex items-center justify-between border-t border-line px-5 py-2.5" style={{ background: 'linear-gradient(#f4f7fa, #e8edf3)' }}>
+                  <button className="btn" onClick={() => (step === 0 ? onBack() : setStep(step - 1))}><ChevronLeft size={14} /> {step === 0 ? 'Back to login' : 'Back'}</button>
+                  <div className="flex items-center gap-1.5">
+                    {STEPS.map((_, i) => <span key={i} className="h-[6px] w-[6px] rounded-full" style={{ background: i <= step ? 'var(--accent)' : 'var(--line)' }} />)}
+                  </div>
+                  {step < STEPS.length - 1 ? (
+                    <button className="btn btn-primary min-w-[96px]" disabled={!valid} onClick={() => setStep(step + 1)}>Next</button>
+                  ) : (
+                    <button className="btn btn-primary min-w-[96px]" onClick={finish}>Start my life</button>
+                  )}
                 </div>
               )}
             </div>
-            {!busy && (
-              <div className="flex items-center justify-between border-t border-line bg-surface px-6 py-3">
-                <button className="btn btn-ghost" onClick={() => (step === 0 ? onBack() : setStep(step - 1))}><ChevronLeft size={15} /> {step === 0 ? 'Back to login' : 'Back'}</button>
-                {step < STEPS.length - 1 ? (
-                  <button className="btn btn-primary" disabled={!valid} onClick={() => setStep(step + 1)}>Continue</button>
-                ) : (
-                  <button className="btn btn-primary" onClick={finish}>Start my life</button>
-                )}
-              </div>
-            )}
           </div>
         </div>
       </div>
     </div>
   );
 }
+
+const STEP_ICON = ['sunrise', 'user', 'gradcap', 'people', 'gamepad', 'power'];
+const EDU_ICON: Record<Education, string> = { highschool: 'diploma', trade: 'trade', college: 'college', bachelor: 'gradcap' };
+const STR_ICON: Record<Strength, string> = { people: 'people', numbers: 'numbers', tinkerer: 'tinkerer', caregiver: 'caregiver', creative: 'creative', hustler: 'hustler' };
+const DIFF_ICON: Record<Difficulty, string> = { relaxed: 'relaxed', realistic: 'balance', hardcore: 'hardcore' };
+const SCEN_ICON: Record<ScenarioId, string> = { standard: 'sunrise', debt: 'debt', nodegree: 'backpack', recession: 'recession', jobloss: 'box' };

@@ -67,3 +67,23 @@ export function siteFontVars(domain: string): Record<string, string> {
     '--site-mono': f.mono ?? mono('IBM Plex Mono'),
   };
 }
+
+/**
+ * How a site draws its boxes. Real sites are not all soft cards with drop shadows: newspapers,
+ * government portals and old banks are square and flat, marketplaces are tight and busy, and a few
+ * brands go loud with hard offset shadows.
+ */
+export type SiteShape = 'square' | 'tight' | 'soft' | 'hard';
+const SHAPES: Record<string, SiteShape> = {
+  'dailyledger.news': 'square', 'civic.gov.ph': 'square', 'harborline.bank': 'square', 'ladderboards.net': 'square', 'backroom.ladderboards.net': 'square',
+  'apexcert.org': 'square', 'campusonline.edu': 'square', 'granitepeak.coop': 'square', 'wheelhouse.cars': 'square',
+  'crateful.shop': 'tight', 'swapyard.com': 'tight', 'quarry.com': 'tight', 'tickerly.com': 'tight', 'linkwell.net': 'tight',
+  'quickshift.work': 'hard', 'taskforge.io': 'hard',
+};
+export function siteShape(domain: string): SiteShape {
+  if (SHAPES[domain]) return SHAPES[domain];
+  if (SITE_FONTS[domain]) return 'soft';
+  let h = 7;
+  for (const ch of domain) h = (h * 33 + ch.charCodeAt(0)) >>> 0;
+  return (['square', 'tight', 'soft', 'hard'] as SiteShape[])[h % 4];
+}

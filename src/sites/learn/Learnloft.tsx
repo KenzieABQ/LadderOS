@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GraduationCap, Search, Lock, Clock, BookOpen, Star, PlayCircle, CheckCircle2, Award, Tag } from 'lucide-react';
+import { GraduationCap, Search, Lock, Clock, BookOpen, Star, PlayCircle, CheckCircle2, Award, Tag } from '../iconsets/pi';
 import { useGame } from '../../store/game';
 import type { SiteProps } from '../types';
 import type { GameState, Course, CareerPath } from '../../engine/types';

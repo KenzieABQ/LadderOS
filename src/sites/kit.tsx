@@ -1,6 +1,6 @@
 // Small building blocks shared by in-game websites. Each site still has its own layout and brand.
 import { useState, type ReactNode, type CSSProperties } from 'react';
-import { KeyRound, Lock } from 'lucide-react';
+import { KeyRound, Lock } from './iconsets/bs';
 import { useGame } from '../store/game';
 import { signIn, signUp, requestReset, resetPassword, savePassword } from '../engine/accounts';
 import type { SiteProps } from './types';

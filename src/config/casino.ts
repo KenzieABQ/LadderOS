@@ -80,3 +80,51 @@ export const PEG_MULTS = {
   high: [150, 24, 7, 2, 0.7, 0.2, 0.2, 0.2, 0.7, 2, 7, 24, 150],
 };
 export type PegRisk = keyof typeof PEG_MULTS;
+
+// ---------------------------------------------------------------- Tallwind: Mines
+// A 5×5 field. Each safe tile multiplies the win by (tiles left ÷ safe tiles left); the edge is taken once.
+export const MINES_EDGE = 0.96;
+export const MINES_TILES = 25;
+export const MINES_MAX = 1000;
+
+// ---------------------------------------------------------------- Tallwind: Limbo
+/** P(result ≥ target) = LIMBO_EDGE / target. */
+export const LIMBO_EDGE = 0.96;
+export const LIMBO_MAX = 1000;
+
+// ---------------------------------------------------------------- Tallwind: Hi-Lo
+/** Each guess multiplies the win by 1 ÷ its chance; the edge is taken once per round. */
+export const HILO_EDGE = 0.96;
+export const HILO_MAX = 1000;
+
+// ---------------------------------------------------------------- Gilded Gull: Harbour Keno
+// Pick 1 to 10 numbers from 40; ten are drawn. KENO_PAYS[picks][hits] is the multiple of the stake paid (stake included).
+export const KENO_NUMBERS = 40;
+export const KENO_DRAWN = 10;
+export const KENO_PAYS: Record<number, number[]> = {
+  1: [0, 3.8],
+  2: [0, 1, 9.8],
+  3: [0, 0, 2.6, 48],
+  4: [0, 0, 1.8, 8.5, 96],
+  5: [0, 0, 1.4, 4, 14, 300],
+  6: [0, 0, 1, 2.5, 8, 45, 630],
+  7: [0, 0, 0.5, 2, 5, 22, 130, 870],
+  8: [0, 0, 0, 1.8, 3.5, 14, 55, 370, 1800],
+  9: [0, 0, 0, 1.3, 2.5, 7.5, 34, 130, 840, 4200],
+  10: [0, 0, 0, 1.1, 1.9, 4.5, 16, 78, 390, 2000, 7800],
+};
+
+// ---------------------------------------------------------------- Gilded Gull: Captain's Wheel
+// Thirty equal segments, in the order they sit on the wheel.
+const MED = [1.5, 2, 1.5, 2, 3, 1.5, 2, 1.5, 2, 1.5, 3, 2, 1.5, 2, 1.5];
+export const WHEEL_SEGMENTS = {
+  low: [...Array(5)].flatMap(() => [1.5, 0, 1.5, 1.25, 1.5, 0]),
+  medium: MED.flatMap((m) => [m, 0]),
+  high: [28.5, ...Array(29).fill(0)] as number[],
+};
+export type WheelRisk = keyof typeof WHEEL_SEGMENTS;
+
+// ---------------------------------------------------------------- Gilded Gull: Gull Baccarat
+// Punto banco from a fresh shoe each hand. Totals returned, stake included. A tie returns player and banker bets.
+export const BACCARAT_PAYS = { player: 1.95, banker: 1.9, tie: 10 };
+export type BaccaratSide = keyof typeof BACCARAT_PAYS;

@@ -1,6 +1,6 @@
 // Pieces shared by the job sites: match badge, requirements, the application flow and the applications list.
 import { useMemo, useState } from 'react';
-import { Check, X, FileUser, Clock, Zap, Video, Mail as MailIcon, AlertTriangle, ChevronRight } from 'lucide-react';
+import { Check, X, FileUser, Clock, Zap, Video, Mail as MailIcon, AlertTriangle, ChevronRight } from '../iconsets/tb';
 import { useGame } from '../../store/game';
 import { useOS } from '../../store/os';
 import { STAGES, JOB_BY_ID } from '../../config/careers';

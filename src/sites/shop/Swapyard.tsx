@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Repeat, Search, ShieldCheck, ShieldAlert, Gavel, Star, Tag, Package, AlertTriangle, MessageCircle, Camera, Gamepad2, Disc3, Lamp, Layers, Watch, Bike, Music, BookOpen, Armchair, Laptop } from 'lucide-react';
+import { Repeat, Search, ShieldCheck, ShieldAlert, Gavel, Star, Tag, Package, AlertTriangle, MessageCircle, Camera, Gamepad2, Disc3, Lamp, Layers, Watch, Bike, Music, BookOpen, Armchair, Laptop } from '../iconsets/bs';
 import { useGame } from '../../store/game';
 import type { SiteProps } from '../types';
 import type { GameState, Delivery } from '../../engine/types';

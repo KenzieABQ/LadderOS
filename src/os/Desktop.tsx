@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Menu, MenuItem, MenuLabel, MenuSeparator } from './shell';
 import { Terminal as TermIcon, Image as ImageIcon, StickyNote, RefreshCw, LayoutGrid, Settings as Cog } from 'lucide-react';
 import { useOS, PANEL_H, TASKBAR_H } from '../store/os';
 import { useGame, useG } from '../store/game';
@@ -105,7 +106,7 @@ export function Desktop({ onLogout }: { onLogout: () => void }) {
   const layout = os.overview ? overviewLayout(os.wins.filter((w) => w.ws === os.ws)) : {};
 
   return (
-    <div data-theme={settings.theme} data-accent={settings.accent} data-motion={settings.reduceMotion ? 'reduce' : undefined} className="fixed inset-0 overflow-hidden" onContextMenu={(e) => e.preventDefault()}>
+    <div data-theme={settings.theme} data-accent={settings.accent} data-motion={settings.reduceMotion ? 'reduce' : undefined} className="os-ui fixed inset-0 overflow-hidden" onContextMenu={(e) => e.preventDefault()}>
       <Wallpaper id={settings.wallpaper} />
       <DesktopIcons />
       {os.overview && <Overview />}
@@ -185,28 +186,19 @@ function DesktopIcons() {
       {menu && (
         <>
           <div className="fixed inset-0 z-[9590]" onMouseDown={() => setMenu(null)} onContextMenu={(e) => { e.preventDefault(); setMenu(null); }} />
-          <div className="anim-pop absolute z-[9600] w-60 overflow-hidden rounded-[6px] border border-line bg-base py-1 text-fg shadow-2xl" style={{ left: Math.min(menu.x, window.innerWidth - 250), top: Math.min(menu.y, window.innerHeight - TASKBAR_H - 230) }}>
-            {[
-              { label: 'Open Terminal here', icon: TermIcon, fn: () => os.open('terminal') },
-              { label: 'New note', icon: StickyNote, fn: () => os.open('notes') },
-              { label: 'Task View', icon: LayoutGrid, fn: () => os.toggleOverview(true) },
-              { label: 'Refresh', icon: RefreshCw, fn: () => setSel(null) },
-            ].map((m) => (
-              <button key={m.label} className="flex w-full items-center gap-2.5 px-3 py-[6px] text-left text-[12px] hover:bg-hover" onClick={() => { m.fn(); setMenu(null); }}>
-                <m.icon size={14} className="text-muted" /> {m.label}
-              </button>
-            ))}
-            <div className="my-1 border-t border-line" />
-            <button className="flex w-full items-center gap-2.5 px-3 py-[6px] text-left text-[12px] hover:bg-hover" onClick={() => { os.open('settings', 'appearance'); setMenu(null); }}>
-              <ImageIcon size={14} className="text-muted" /> Personalise (background, theme)
-            </button>
-            <button className="flex w-full items-center gap-2.5 px-3 py-[6px] text-left text-[12px] hover:bg-hover" onClick={() => { act((s) => { s.settings.theme = ['daylight', 'gold'].includes(s.settings.theme) ? 'graphite' : 'daylight'; }, { quiet: true }); setMenu(null); }}>
-              <span className="w-[14px]" /> Switch light / dark windows
-            </button>
-            <button className="flex w-full items-center gap-2.5 px-3 py-[6px] text-left text-[12px] hover:bg-hover" onClick={() => { os.open('settings'); setMenu(null); }}>
-              <Cog size={14} className="text-muted" /> Control Panel
-            </button>
-          </div>
+          <Menu style={{ left: Math.min(menu.x, window.innerWidth - 250), top: Math.min(menu.y, window.innerHeight - TASKBAR_H - 230) }}>
+            <MenuLabel>View</MenuLabel>
+            <MenuItem icon="monitor" onClick={() => { os.toggleOverview(true); setMenu(null); }} hint="Alt+Space">Task View</MenuItem>
+            <MenuItem icon={<RefreshCw size={14} className="text-muted" />} onClick={() => { setSel(null); setMenu(null); }}>Refresh</MenuItem>
+            <MenuSeparator />
+            <MenuLabel>New</MenuLabel>
+            <MenuItem icon="notes" onClick={() => { os.open('notes'); setMenu(null); }}>Note</MenuItem>
+            <MenuItem icon="terminal" onClick={() => { os.open('terminal'); setMenu(null); }}>Open Terminal here</MenuItem>
+            <MenuSeparator />
+            <MenuItem icon="appearance" onClick={() => { os.open('settings', 'appearance'); setMenu(null); }}>Personalise</MenuItem>
+            <MenuItem icon="moon" onClick={() => { act((s) => { s.settings.theme = ['daylight', 'gold'].includes(s.settings.theme) ? 'graphite' : 'daylight'; }, { quiet: true }); setMenu(null); }}>Switch light / dark windows</MenuItem>
+            <MenuItem icon="settings" onClick={() => { os.open('settings'); setMenu(null); }}>Control Panel</MenuItem>
+          </Menu>
         </>
       )}
     </>

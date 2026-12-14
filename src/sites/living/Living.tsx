@@ -1,6 +1,6 @@
 // Smaller living-cost sites: Wheelhouse Motors (vehicles), Shieldwise (insurance), Basketful (groceries).
 import { useMemo, useState } from 'react';
-import { Car, Gauge, Fuel, Check, Shield, ShieldCheck, HeartPulse, Home as HomeIcon, FileText, ShoppingBasket, Leaf, Salad, Soup, Apple, Bus, Footprints, CircleHelp } from 'lucide-react';
+import { Car, Gauge, Fuel, Check, Shield, ShieldCheck, HeartPulse, Home as HomeIcon, FileText, ShoppingBasket, Leaf, Salad, Soup, Apple, Bus, Footprints, CircleHelp } from '../iconsets/pi';
 import { useGame } from '../../store/game';
 import type { SiteProps } from '../types';
 import type { GameState } from '../../engine/types';

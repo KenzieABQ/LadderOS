@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Anchor, ShieldCheck, PiggyBank, CreditCard, Landmark, HelpCircle, Phone, ChevronRight } from 'lucide-react';
+import { Anchor, ShieldCheck, PiggyBank, CreditCard, Landmark, HelpCircle, Phone, ChevronRight } from '../iconsets/fa';
 import { useGame } from '../../store/game';
 import type { SiteProps } from '../types';
 import { A, AuthBox, NotFound, usd } from '../kit';
