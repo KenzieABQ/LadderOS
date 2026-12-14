@@ -60,9 +60,9 @@ function resolve(from, to) {
     await page.mouse.click(700, 450);
     await page.waitForTimeout(300);
     await page.getByText('New life').first().click();
-    await page.getByRole('button', { name: 'Continue' }).first().click();
+    await page.getByRole('button', { name: 'Next' }).first().click();
     await page.locator('input').first().fill('Link Checker');
-    for (let i = 0; i < 4; i++) { await page.getByRole('button', { name: 'Continue' }).first().click(); await page.waitForTimeout(150); }
+    for (let i = 0; i < 4; i++) { await page.getByRole('button', { name: 'Next' }).first().click(); await page.waitForTimeout(150); }
     await page.getByRole('button', { name: 'Start my life' }).click();
     await page.waitForFunction(() => window.__game && window.__game.getState().game, null, { timeout: 5000 });
     await G(() => window.__game.getState().act((s) => {

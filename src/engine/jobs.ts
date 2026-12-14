@@ -9,6 +9,7 @@ import { fmtDate, fmtTime } from './calendar';
 import { spendTime } from './clock';
 import { personName } from './generators/names';
 import { questionsFor } from './generators/questions';
+import { playerReferral } from './online';
 
 export const company = (s: GameState, id: string) => s.companies.find((c) => c.id === id)!;
 export const listing = (s: GameState, id: string) => s.listings.find((l) => l.id === id);
@@ -101,7 +102,7 @@ export function interviewChance(s: GameState, l: JobListing, app: Pick<Applicati
   const t = titleOf(l.titleId);
   const st = STAGES[t.stage - 1];
   const m = skillMatch(s, t);
-  const p = st.interviewRate + 0.45 * (m - 0.75) + 0.22 * app.tailoring + 0.12 * s.character.reputation - 0.5 * competition(s, l) + (l.referral ? 0.22 : 0) + (l.headhunter ? 0.5 : 0) + (app.testScore !== undefined ? (app.testScore - 0.5) * 0.2 : 0) + (Number(s.flags.rungsBoostUntil || 0) >= s.time.day ? 0.05 : 0);
+  const p = st.interviewRate + 0.45 * (m - 0.75) + 0.22 * app.tailoring + 0.12 * s.character.reputation - 0.5 * competition(s, l) + (l.referral || playerReferral(s, l.companyId) ? 0.22 : 0) + (l.headhunter ? 0.5 : 0) + (app.testScore !== undefined ? (app.testScore - 0.5) * 0.2 : 0) + (Number(s.flags.rungsBoostUntil || 0) >= s.time.day ? 0.05 : 0);
   return round2(clamp(p, 0.03, 0.92));
 }
 
@@ -380,7 +381,7 @@ export function completeInterview(s: GameState, ivId: string, rawScore: number):
   iv.score = score;
   const b = STAGES[t.stage - 1].baseRate;
   const m = skillMatch(s, t);
-  const p = offerChance(b, m, score, app.tailoring, s.character.reputation, competition(s, l)) + (l.referral ? 0.05 : 0);
+  const p = offerChance(b, m, score, app.tailoring, s.character.reputation, competition(s, l)) + (l.referral || playerReferral(s, l.companyId) ? 0.05 : 0);
   const success = s.tutorial.active && l.tutorial ? true : hardMissing(s, t).length ? false : useRng(s, (r) => r.chance(p));
   const delay = s.tutorial.active ? 0 : useRng(s, (r) => r.int(1, 2));
   schedule(s, s.time.day + delay, s.tutorial.active ? s.time.minute : useRng(s, (r) => r.int(9, 18) * 60), success ? 'offer' : 'interview_reject', { applicationId: app.id, score: Math.round(score * 100) });

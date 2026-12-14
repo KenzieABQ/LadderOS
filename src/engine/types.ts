@@ -569,6 +569,8 @@ export interface Settings {
 export interface Stats {
   /** Money received as an inheritance: it never counts toward milestones or stages. */
   inherited?: number;
+  /** Money other players sent you minus money you sent them in an online match. */
+  giftsNet?: number;
   totalEarned: number;
   totalTax: number;
   shifts: number;
@@ -698,6 +700,8 @@ export interface GameState {
   /** Earlier generations of this family, oldest first. */
   family: FamilyMember[];
   retired?: boolean;
+  /** Set when this save plays in an online match (see engine/online.ts and api/online.ts). */
+  online?: OnlineLink;
   gameOver?: string;
 }
 
@@ -773,3 +777,20 @@ export interface ActionResult {
 
 export const ok = (message: string, data?: Record<string, unknown>): ActionResult => ({ ok: true, message, data });
 export const fail = (message: string): ActionResult => ({ ok: false, message });
+
+export interface OnlineLink {
+  code: string;
+  playerId: string;
+  name: string;
+  roomName: string;
+  mode: 'ffa' | 'teams';
+  team: string | null;
+  /** The race is decided on the score at the end of this in-game day. */
+  endDay: number;
+  /** scores[d - 1] = match score at the end of day d (the current day holds the live score). */
+  scores: number[];
+  /** The server has every day before this one. */
+  sent: number;
+  /** Ids of gifts and referrals already applied, so a retry never pays twice. */
+  applied: number[];
+}

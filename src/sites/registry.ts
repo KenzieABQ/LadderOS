@@ -38,6 +38,7 @@ const CoinCoveSite = load(() => import('./invest/Tickerly'), 'CoinCoveSite');
 const CivicSite = load(() => import('./gov/Civic'), 'CivicSite');
 const GildedGullSite = load(() => import('./casino/GildedGull'), 'GildedGullSite');
 const TallwindSite = load(() => import('./casino/Tallwind'), 'TallwindSite');
+const LadderLeagueSite = load(() => import('./league/LadderLeague'), 'LadderLeagueSite');
 const LadderboardsSite = load(() => import('./forum/Ladderboards'), 'LadderboardsSite');
 const BackroomSite = load(() => import('./forum/Ladderboards'), 'BackroomSite');
 const PlayerSite = load(() => import('./player/PlayerSite'), 'PlayerSite');
@@ -358,6 +359,20 @@ export const SITES: SiteDef[] = [
       { path: '/c/market', title: 'Marketplace', desc: 'Deals, scams and disputes.', keywords: 'scam swapyard haggle' },
     ],
     component: LadderboardsSite,
+  },
+  {
+    domain: 'ladderleague.live',
+    name: 'Ladder League',
+    icon: { bg: '#ffd23f', fg: '#0f1b2d', mark: 'LL' },
+    desc: 'Online matches: live standings, the race chart, match chat, team transfers and job referrals between players.',
+    keywords: 'online match multiplayer competitive race versus friends players leaderboard standings team teams chat referral gift send money league score',
+    searchable: true,
+    title: (p) => (p === '/match' ? 'My match | Ladder League' : p.startsWith('/m/') ? `Match ${p.slice(3).toUpperCase()} | Ladder League` : p === '/rules' ? 'Scoring | Ladder League' : 'Ladder League'),
+    pages: [
+      { path: '/match', title: 'My match', desc: 'Standings, chat and helping teammates.', keywords: 'standings chat team' },
+      { path: '/rules', title: 'Scoring and rules', desc: 'How the match score is counted.', keywords: 'score rules fair' },
+    ],
+    component: LadderLeagueSite,
   },
   {
     domain: 'backroom.ladderboards.net',

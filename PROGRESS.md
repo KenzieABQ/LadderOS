@@ -148,6 +148,27 @@ bot/             balance bot (casual / regular / optimiser / gambler, 2,000 days
   (78 photos, no people, credited in Help → Photo and font credits and in CREDITS.md). Inter is gone. The
   single-file build drops the .woff font fallbacks (8.4 MB -> 5.6 MB).
 
+- Phase 10 (from the player's feedback and reference images):
+  - **Interviews:** leaving a video interview early now ends it as a rejection (status `left`), with a
+    confirmation first; it never fast-tracks an offer.
+  - **One OS look everywhere:** shared flyout, menu and tile pieces (src/os/shell.tsx) for Start, quick settings
+    (control centre), calendar, notifications, jump lists and right-click menus; setup has glossy icons on
+    every option and a classic wizard frame; dialogs, tabs and toasts share the window chrome.
+  - **Rougher websites:** sites now differ in shape (square, tight, soft, hard: siteShape in siteFonts.ts) and
+    use five icon sets instead of one. Rungs is rebuilt like a busy professional network: feed, filters
+    sidebar, dense job cards, company pages, salary tables.
+  - **Casinos reworked:** both casinos use a sportsbook-style shell (collapsible sidebar, search, balance and
+    wallet in the top bar, banners, game tiles with drawn art, live wins, latest bets, favourites, recently
+    played). Six new games with exact RTP tests: Mines, Limbo, Hi-Lo, Keno, Captain's Wheel and Baccarat
+    (Gilded Gull now has 7 games, Tallwind 6). Cashier with deposit, withdraw and history tabs; honest
+    promotions page; all play money.
+  - **Online matches:** api/online.ts (Vercel function on Upstash Redis, in-memory store in dev), sign-in
+    dialog to create or join with a code, setup locks seed, difficulty and scenario, a 15-second sync loop
+    that uploads one score per in-game day, standings ranked on the shared day, race chart, team totals,
+    chat with links, job referrals between players (interview odds +0.22 for 30 days), team transfers that
+    never change scores, a taskbar rank chip, the in-game site ladderleague.live and a public standings page at
+    /?league=CODE. 12 new tests (room logic, finish freeze, gifts, referrals, daily scores).
+
 ### Next
 - Finish phase 8: full link-check run to the end, sound pass, final first-session run, bot re-run, final report.
 
@@ -156,6 +177,14 @@ bot/             balance bot (casual / regular / optimiser / gambler, 2,000 days
 - Some photos are approximate stand-ins (a coffee cup for customer service courses, a keyboard for every
   laptop). Trading cards, vinyl records and the stethoscope have no photo and keep drawn icons.
 - News photos are picked from headline keywords; a story about something unusual gets a generic city shot.
+
+### Known weak spots (phase 10)
+- Online scores are reported by each player's browser. The server checks ranges and freezes old days, but a
+  player who edits their save can still report a false score. Matches are meant for friends.
+- Players in a match share a seed, but their worlds drift apart as their choices use the random number stream
+  differently; only the companies and the day-one listings are guaranteed to match.
+- Upstash's free plan allows about 500,000 commands a month; one active player uses roughly 2,000 an hour.
+- The race chart colours the first eight players who joined; players 9 to 12 are drawn in grey.
 
 ### Known bugs
 - Late game balloons: founders reach $5–13M by day 2,000.

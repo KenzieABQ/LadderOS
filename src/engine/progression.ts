@@ -29,9 +29,9 @@ export function netWorth(s: GameState): number {
   return round2(b.cash + b.investments + b.casino + b.home + b.vehicle + b.items + b.business - b.loans - b.cards);
 }
 
-/** Net worth that excludes gambling profit and inheritance (used for gates that only your own work may unlock). */
+/** Net worth that excludes gambling profit, inheritance and money other players sent (used for gates that only your own work may unlock). */
 export function earnedNetWorth(s: GameState): number {
-  return round2(netWorth(s) - Math.max(0, s.stats.gamblingNet) - (s.stats.inherited ?? 0));
+  return round2(netWorth(s) - Math.max(0, s.stats.gamblingNet) - (s.stats.inherited ?? 0) - Math.max(0, s.stats.giftsNet ?? 0));
 }
 
 export function checkMilestones(s: GameState) {

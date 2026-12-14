@@ -14,6 +14,7 @@ import { Boundary } from '../ui/Boundary';
 import { TIME } from '../config/economy';
 import { configureSound, sfx } from './sound';
 import { TutorialCoach } from './Tutorial';
+import { startMatchLoop, useLive } from '../online/live';
 
 function useClock() {
   const speed = useOS((s) => s.speed);
@@ -83,6 +84,11 @@ export function Desktop({ onLogout }: { onLogout: () => void }) {
   const [, force] = useState(0);
   useClock();
   useShortcuts();
+  const matchCode = useG((g) => g.online?.code ?? null);
+  useEffect(() => {
+    useLive.getState().reset();
+    return matchCode ? startMatchLoop() : undefined;
+  }, [matchCode, slot]);
   useEffect(() => { configureSound(settings.sound, settings.volume); }, [settings.sound, settings.volume]);
   // persist window layout
   useEffect(() => {

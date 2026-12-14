@@ -38,6 +38,7 @@ export const SITE_FONTS: Record<string, SiteFont> = {
   'ladderboards.net': { body: sans('Work Sans'), display: sans('Work Sans') },
   'backroom.ladderboards.net': { body: mono('IBM Plex Mono'), display: mono('IBM Plex Mono'), mono: mono('IBM Plex Mono') },
   'civic.gov.ph': { body: sans('Public Sans'), display: sans('Public Sans') },
+  'ladderleague.live': { body: sans('Barlow'), display: sans('Bebas Neue') },
 };
 
 /** Employer career sites each get one of a few pairings, picked from the domain so it never changes. */
@@ -78,7 +79,7 @@ const SHAPES: Record<string, SiteShape> = {
   'dailyledger.news': 'square', 'civic.gov.ph': 'square', 'harborline.bank': 'square', 'ladderboards.net': 'square', 'backroom.ladderboards.net': 'square',
   'apexcert.org': 'square', 'campusonline.edu': 'square', 'granitepeak.coop': 'square', 'wheelhouse.cars': 'square',
   'crateful.shop': 'tight', 'swapyard.com': 'tight', 'quarry.com': 'tight', 'tickerly.com': 'tight', 'linkwell.net': 'tight',
-  'quickshift.work': 'hard', 'taskforge.io': 'hard',
+  'quickshift.work': 'hard', 'taskforge.io': 'hard', 'ladderleague.live': 'square',
 };
 export function siteShape(domain: string): SiteShape {
   if (SHAPES[domain]) return SHAPES[domain];

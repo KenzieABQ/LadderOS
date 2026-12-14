@@ -8,6 +8,8 @@ export interface SaveMeta {
   updated: number;
   generation: number;
   title: string;
+  /** Online match code, when this save plays in one. */
+  match?: string;
 }
 
 export interface StorageBackend {

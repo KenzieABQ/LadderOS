@@ -19,6 +19,7 @@ import { dailyMail } from './generators/mailgen';
 import { dailyCasino } from './casino/wallet';
 import { resolvePendingRounds } from './casino/play';
 import { dailyChallenges, seasonalEvent } from './challenges';
+import { recordMatchDay } from './online';
 
 /** Real-time clock: called by the UI with elapsed game minutes. */
 export function tick(s: GameState, minutes: number) {
@@ -57,6 +58,7 @@ export function waitUntil(s: GameState, minute: number): ActionResult {
 export function advanceDay(s: GameState) {
   // close out the day that just ended
   dailyCareer(s);
+  recordMatchDay(s);
   s.stats.daysPlayed++;
   s.time.day += 1;
   s.time.minute = 7 * 60;
@@ -115,6 +117,7 @@ export function advanceDay(s: GameState) {
   advanceStories(s);
   processScheduled(s);
   snapshotNetWorth(s);
+  recordMatchDay(s);
   checkMilestones(s);
   updateGoals(s);
   checkAchievements(s);

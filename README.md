@@ -3,7 +3,9 @@
 A long-term career and money simulator played inside **Windoes 12**, a fictional desktop operating system in
 the browser. Start with $150, work shifts, apply for jobs, take courses, rent, invest and climb seven career
 stages across six career paths, using in-game apps (Mail, Browser, Work, Terminal, Spreadsheet and more) and
-fictional websites. Everything runs locally: no backend, and no site ever contacts the real internet.
+fictional websites. A single-player life runs entirely in the browser, and no in-game site ever contacts the
+real internet. The one exception is the optional **online match** server (`api/online.ts`), which lets 2 to 12
+players race each other in the same city.
 
 ## Run it
 
@@ -25,6 +27,25 @@ Then open http://localhost:5173.
 | `npm run build` | Production build in `dist/` |
 | `npm run build:single` | One self-contained `dist-single/index.html` that opens straight from disk |
 
+## Online matches
+
+Pick **Online match** on the sign-in screen to create a match or join one with its six-character code. Every
+player gets the same world seed, difficulty and finish day (60, 90, 180 or 365 in-game days). The score is net
+worth without casino winnings, inheritance or money from other players, and the standings compare everyone on
+the latest day all players have reached. Players can chat, refer each other to their employer (a referral boost
+for 30 days) and, in team matches, send teammates up to $10,000 at a time. In the game the match lives at
+`ladderleague.live/match`; anyone can follow a match from outside the game at `/?league=CODE`.
+
+- **Locally:** `npm run dev` (and `npm run preview`) answer `/api/online` themselves and keep matches in memory, so
+  two browser windows (or a private window) can play against each other with no setup.
+- **On Vercel:** `api/online.ts` deploys as a serverless function with the site. Matches need a Redis store:
+  in the Vercel dashboard open the project, then Storage → Create → **Upstash for Redis** (free plan is enough),
+  connect it to the project and redeploy. That sets `KV_REST_API_URL` and `KV_REST_API_TOKEN` (the
+  `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` names work too). Without them the game shows a short
+  setup message instead of creating a match. `GET /api/online?health` reports whether storage is connected.
+- The server stores only display names, in-game numbers and chat, and forgets a match 45 days after its last move.
+  The single-file build (`dist-single`) has no server, so it cannot join matches.
+
 ## Layout
 
 - `src/engine` — the game itself: pure TypeScript with a seeded RNG, no React.
@@ -33,6 +54,8 @@ Then open http://localhost:5173.
   in-game websites. `src/ui/icons.tsx` is the original app icon set; `src/sites/logos.tsx` holds every
   company's logo and `src/sites/siteFonts.ts` gives each site its own typefaces.
 - `src/assets/photos` — the product, home, car, food and news photos (CC BY 2.0, credited in `CREDITS.md`).
+- `src/online` — the online match client (sync loop, sign-in dialog, standings, race chart, public page);
+  `src/engine/online.ts` — match score, gifts and referrals; `api/online.ts` — the match server.
 - `bot` — the balance bot. `tests` — Vitest suites. `scripts` — link checker and single-file build.
 
 Saves live in the browser's localStorage; Control Panel → Saves & Backup can export, copy, import and paste

@@ -23,6 +23,8 @@ import { unreadCount } from '../engine/mail';
 import { useShallow } from 'zustand/react/shallow';
 import { openFileById } from '../apps/files/openFile';
 import { Flyout, FlyoutSection, Menu, MenuItem, MenuLabel, MenuSeparator, Tile, NOTE_ICON } from './shell';
+import { useLive } from '../online/live';
+import { ranked } from '../online/Standings';
 
 /** Unread counts shown on taskbar and Start menu icons. */
 export function useBadges() {
@@ -132,6 +134,7 @@ export function Taskbar({ onLogout }: { onLogout: () => void }) {
         </div>
 
         {/* tray */}
+        <MatchChip />
         <SpeedControl />
         <SleepButton />
         <button className={`tb-btn gap-3 px-2.5 ${os.popover === 'quick' ? 'tb-on' : ''}`} onClick={() => os.setPopover('quick')} title="Energy, money and quick settings">
@@ -145,6 +148,29 @@ export function Taskbar({ onLogout }: { onLogout: () => void }) {
       {os.popover === 'quick' && <QuickSettings onLogout={onLogout} />}
       {jump && <JumpList app={jump.app} x={jump.x} onClose={() => setJump(null)} />}
     </>
+  );
+}
+
+/** In an online match: your place on the shared day, and unread chat. Opens the match page. */
+function MatchChip() {
+  const online = useG((g) => g.online ?? null);
+  const live = useLive();
+  const open = useOS((s) => s.open);
+  if (!online) return null;
+  const rows = live.view ? ranked(live.view) : [];
+  const place = rows.findIndex((p) => p.id === online.playerId) + 1;
+  const down = live.status === 'offline' || live.status === 'lost';
+  const label = down ? 'Offline' : place ? `#${place} of ${rows.length}` : 'Match';
+  return (
+    <button
+      className="tb-btn gap-1.5 px-2"
+      title={down ? `Online match ${online.code}: ${live.error ?? 'not connected'}` : `Online match ${online.code}: you are ${label} on day ${live.view?.commonDay ?? 1}`}
+      onClick={() => { open('browser', 'ladderleague.live/match'); sfx('click'); }}
+    >
+      <Glossy name="goals" size={18} />
+      <span className={`text-[11.5px] font-bold tnum ${down ? 'opacity-60' : ''}`}>{label}</span>
+      {live.unread > 0 && <span className="rounded-full bg-[#e5484d] px-1.5 text-[9.5px] font-bold text-white">{live.unread}</span>}
+    </button>
   );
 }
 

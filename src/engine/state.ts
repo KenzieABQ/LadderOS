@@ -1,7 +1,7 @@
 import { START, EDUCATION, STRENGTHS, CREDIT, HOUSING } from '../config/economy';
 import { SKILL_IDS } from '../config/skills';
 import { JOB_BY_ID } from '../config/careers';
-import type { Difficulty, Education, FamilyMember, GameState, ScenarioId, SkillId, Strength } from './types';
+import type { Difficulty, Education, FamilyMember, GameState, OnlineLink, ScenarioId, SkillId, Strength } from './types';
 import { generateCompanies } from './generators/companies';
 import { generateAssets } from './market';
 import { defaultFiles } from './files';
@@ -13,6 +13,7 @@ import { newWeeklyGoals, newSeasonGoals, snapshotNetWorth } from './progression'
 import { personName } from './generators/names';
 import { generateContracts } from './work';
 import { advanceStories } from './story';
+import { welcomeToMatch } from './online';
 
 export const SAVE_VERSION = 3;
 
@@ -32,6 +33,8 @@ export interface NewGameOptions {
   family?: FamilyMember[];
   skipTutorial?: boolean;
   avatar?: number;
+  /** Join an online match: everyone in it plays the same seed and difficulty. */
+  online?: Pick<OnlineLink, 'code' | 'playerId' | 'name' | 'roomName' | 'mode' | 'team' | 'endDay'>;
 }
 
 export function newGame(o: NewGameOptions): GameState {
@@ -119,6 +122,7 @@ export function newGame(o: NewGameOptions): GameState {
     rivals: [],
     forum: { posts: [], threads: [], solved: {} },
     family: o.family ?? [],
+    ...(o.online ? { online: { ...o.online, scores: [], sent: 1, applied: [] } } : {}),
   };
 
   // the bank account is a site account too (login for the bank website)
@@ -205,6 +209,8 @@ export function newGame(o: NewGameOptions): GameState {
       { id: 'jobs', label: 'Open rungs.jobs', kind: 'open_url', payload: 'rungs.jobs' },
     ],
   });
+
+  if (s.online) welcomeToMatch(s);
 
   newWeeklyGoals(s);
   newSeasonGoals(s);

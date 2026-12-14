@@ -9,6 +9,7 @@ import { EDUCATION, STRENGTHS, DIFFICULTY, SCENARIOS } from '../config/economy';
 import type { Difficulty, Education, ScenarioId, Strength } from '../engine/types';
 import { sfx } from './sound';
 import { shortMoney, fmtDate } from '../engine/calendar';
+import { MatchDialog, type MatchTicket } from '../online/MatchDialog';
 
 export function BootScreen({ onDone }: { onDone: () => void }) {
   const [stage, setStage] = useState(0);
@@ -45,8 +46,9 @@ function useNow() {
   return now;
 }
 
-export function LoginScreen({ onLoaded, onNew }: { onLoaded: () => void; onNew: () => void }) {
+export function LoginScreen({ onLoaded, onNew, onMatch }: { onLoaded: () => void; onNew: () => void; onMatch: (t: MatchTicket) => void }) {
   const [saves, setSaves] = useState<SaveMeta[] | null>(null);
+  const [matchOpen, setMatchOpen] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
   const load = useGame((s) => s.load);
@@ -83,6 +85,7 @@ export function LoginScreen({ onLoaded, onNew }: { onLoaded: () => void; onNew: 
                     {m.difficulty === 'hardcore' && <Skull size={12} />}
                     {m.generation > 1 && <span>Gen {m.generation}</span>}
                   </div>
+                  {m.match && <div className="mt-1.5 inline-flex items-center gap-1 rounded-[3px] bg-white/15 px-1.5 py-[1px] text-[10.5px] font-semibold"><Glossy name="network" size={12} /> Match {m.match}</div>}
                 </div>
                 <div className="flex items-center gap-1 text-[12px] font-semibold text-white/90 opacity-0 transition group-hover:opacity-100">Continue <ArrowRight size={13} /></div>
               </button>
@@ -103,6 +106,11 @@ export function LoginScreen({ onLoaded, onNew }: { onLoaded: () => void; onNew: 
             <div className="text-[15px] font-semibold">New life</div>
             <div className="text-[12px] opacity-70">Start from $150</div>
           </button>
+          <button onClick={() => { sfx('click'); setMatchOpen(true); }} className="glass flex w-[200px] flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-white/30 bg-white/5 p-5 transition hover:-translate-y-1 hover:bg-white/10">
+            <div className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-white/15"><Glossy name="network" size={40} /></div>
+            <div className="text-[15px] font-semibold">Online match</div>
+            <div className="text-[12px] opacity-70">Race friends to the top</div>
+          </button>
         </div>
         <button onClick={() => fileRef.current?.click()} className="mt-8 flex items-center gap-2 rounded-[4px] border border-white/20 bg-white/10 px-4 py-2 text-[13px] hover:bg-white/15"><Upload size={14} /> Import a save file</button>
         <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={async (e) => {
@@ -120,20 +128,22 @@ export function LoginScreen({ onLoaded, onNew }: { onLoaded: () => void; onNew: 
         {err && <div className="mt-3 rounded-lg bg-[#e5484d]/80 px-3 py-1.5 text-[12px]">{err}</div>}
         <div className="absolute bottom-5 flex items-center gap-2 text-[12px] opacity-60"><OSLogo size={18} /> Windoes 12 · Ladderbound · all companies and people are fictional</div>
       </div>
+      {matchOpen && <MatchDialog onClose={() => setMatchOpen(false)} onReady={(t) => { setMatchOpen(false); onMatch(t); }} />}
     </div>
   );
 }
 
 const STEPS = ['Welcome', 'About you', 'Education', 'Strength', 'Challenge', 'Ready'];
 
-export function SetupWizard({ onDone, onBack }: { onDone: () => void; onBack: () => void }) {
+export function SetupWizard({ onDone, onBack, match }: { onDone: () => void; onBack: () => void; match?: MatchTicket | null }) {
   const start = useGame((s) => s.start);
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
   const [age, setAge] = useState(22);
   const [education, setEducation] = useState<Education>('college');
   const [strength, setStrength] = useState<Strength>('people');
-  const [difficulty, setDifficulty] = useState<Difficulty>('realistic');
+  // an online match fixes the difficulty, the scenario and the world seed for every player
+  const [difficulty, setDifficulty] = useState<Difficulty>(match?.view.room.difficulty ?? 'realistic');
   const [scenario, setScenario] = useState<ScenarioId>('standard');
   const [busy, setBusy] = useState(false);
   const valid = step !== 1 || (name.trim().length >= 2 && age >= 18 && age <= 70);
@@ -142,7 +152,11 @@ export function SetupWizard({ onDone, onBack }: { onDone: () => void; onBack: ()
     setBusy(true);
     sfx('boot');
     await new Promise((r) => setTimeout(r, 900));
-    await start({ name: name.trim(), age, education, strength, difficulty, scenario });
+    const room = match?.view.room;
+    await start({
+      name: name.trim(), age, education, strength, difficulty, scenario,
+      ...(match && room ? { seed: room.seed, online: { code: room.code, playerId: match.me.id, name: match.name, roomName: room.name, mode: room.mode, team: match.team, endDay: room.endDay } } : {}),
+    });
     onDone();
   };
 
@@ -179,6 +193,7 @@ export function SetupWizard({ onDone, onBack }: { onDone: () => void; onBack: ()
     ['Scenario', SCENARIOS[scenario].name, SCEN_ICON[scenario]],
     ['Money', scenario === 'jobloss' ? '$600' : '$150', 'ledgerpro'],
     ['First rent', `$90 on ${fmtDate(7)}`, 'calendar'],
+    ...(match ? [['Online match', `${match.view.room.name} (${match.view.room.code})${match.team ? `, team ${match.team}` : ''}`, 'network'] as [string, string, string], ['Race ends', `End of day ${match.view.room.endDay} (${fmtDate(match.view.room.endDay)})`, 'goals'] as [string, string, string]] : []),
   ];
 
   return (
@@ -208,6 +223,14 @@ export function SetupWizard({ onDone, onBack }: { onDone: () => void; onBack: ()
                   </div>
                 ))}
               </div>
+              {match && (
+                <div className="mx-2 mb-2 border border-accent bg-accentsoft px-2.5 py-2 text-[11px] leading-snug" style={{ borderRadius: 4 }}>
+                  <div className="flex items-center gap-1.5 font-bold"><Glossy name="network" size={14} /> Online match</div>
+                  <div className="mt-0.5">{match.view.room.name}</div>
+                  <div className="font-mono text-[12px] font-bold tracking-[0.15em]">{match.view.room.code}</div>
+                  <div className="text-muted">Playing as {match.name}{match.team ? `, team ${match.team}` : ''}</div>
+                </div>
+              )}
               <div className="border-t border-line p-3 text-[10.5px] leading-snug text-muted">Every company, website and person in Port Halden is fictional.</div>
             </div>
             <div className="flex min-w-0 flex-1 flex-col">
@@ -276,6 +299,19 @@ export function SetupWizard({ onDone, onBack }: { onDone: () => void; onBack: ()
                       ))}
                     </div>
                   </div>
+                ) : step === 4 && match ? (
+                  <div>
+                    {heading('Challenge', 'This match sets the challenge, so every player starts from the same place.')}
+                    <div className="divide-y divide-line border border-line" style={{ borderRadius: 4 }}>
+                      {[[DIFF_ICON[difficulty], 'Difficulty', DIFFICULTY[difficulty].name, DIFFICULTY[difficulty].desc], [SCEN_ICON.standard, 'Scenario', SCENARIOS.standard.name, SCENARIOS.standard.desc], ['network', 'World', 'Shared Port Halden', 'The same companies and first job listings as everyone else in the match.'], ['goals', 'Finish line', `End of day ${match.view.room.endDay}`, 'Score: net worth without casino winnings, inheritance or money from other players.']].map(([ic, k, v, d]) => (
+                        <div key={k} className="flex items-center gap-3 px-3 py-2.5">
+                          <Glossy name={ic} size={32} />
+                          <div className="min-w-0 flex-1"><div className="text-[11px] text-muted">{k}</div><div className="text-[13px] font-bold">{v}</div><div className="text-[11.5px] text-muted">{d}</div></div>
+                          <span className="text-[10.5px] font-bold uppercase tracking-wide text-muted">Locked</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 ) : step === 4 ? (
                   <div>
                     {heading('Challenge', 'Pick how hard life is, and where your story starts.')}
@@ -310,7 +346,7 @@ export function SetupWizard({ onDone, onBack }: { onDone: () => void; onBack: ()
               </div>
               {!busy && (
                 <div className="flex items-center justify-between border-t border-line px-5 py-2.5" style={{ background: 'linear-gradient(#f4f7fa, #e8edf3)' }}>
-                  <button className="btn" onClick={() => (step === 0 ? onBack() : setStep(step - 1))}><ChevronLeft size={14} /> {step === 0 ? 'Back to login' : 'Back'}</button>
+                  <button className="btn" onClick={() => (step === 0 ? onBack() : setStep(step - 1))}><ChevronLeft size={14} /> {step === 0 ? (match ? 'Leave match' : 'Back to login') : 'Back'}</button>
                   <div className="flex items-center gap-1.5">
                     {STEPS.map((_, i) => <span key={i} className="h-[6px] w-[6px] rounded-full" style={{ background: i <= step ? 'var(--accent)' : 'var(--line)' }} />)}
                   </div>

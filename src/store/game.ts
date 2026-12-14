@@ -42,6 +42,7 @@ function metaFor(slot: string, g: GameState): SaveMeta {
     updated: Date.now(),
     generation: g.generation,
     title: g.retired ? 'Retired' : g.job ? JOB_BY_ID[g.job.titleId].title : g.businesses.length ? `Founder, ${g.businesses[0].name}` : 'Looking for work',
+    ...(g.online ? { match: g.online.code } : {}),
   };
 }
 
