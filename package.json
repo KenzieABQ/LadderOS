@@ -12,7 +12,9 @@
     "test:casino": "vitest run tests/casino",
     "typecheck": "tsc -b",
     "bot": "tsx bot/run.ts",
-    "linkcheck": "node scripts/linkcheck.cjs"
+    "linkcheck": "node scripts/linkcheck.cjs",
+    "predev": "node scripts/ensure-deps.cjs",
+    "prebuild": "node scripts/ensure-deps.cjs"
   },
   "dependencies": {
     "@fontsource/archivo": "^5.3.1",
