@@ -155,12 +155,12 @@ export function weeklyEmergencies(s: GameState) {
 export function dailyLiving(s: GameState) {
   if (s.items.some((i) => i.catalogId === 'dc_coffee')) s.energy = Math.min(100, s.energy + 5);
   if ((s.flags.sickDays as number) > 0) {
-    s.energy = Math.max(40, s.energy - 30);
+    s.energy = Math.max(Math.min(s.energy, 40), s.energy - 30);
     s.flags.sickDays = (s.flags.sickDays as number) - 1;
   }
   // a day without a shift is a rest day: health recovers
   if (s.time.day > 1 && s.flags.lastShiftDay !== s.time.day - 1) s.character.health = clamp(s.character.health + HEALTH.restDay, 0, 100);
-  if (s.character.health < 25) s.energy = Math.max(50, s.energy - 15);
+  if (s.character.health < 25) s.energy = Math.max(Math.min(s.energy, 50), s.energy - 15);
   s.character.age = s.character.age; // aging handled yearly
 }
 

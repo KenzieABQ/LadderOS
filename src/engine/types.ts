@@ -562,7 +562,6 @@ export interface Settings {
   sound: boolean;
   volume: number;
   clock24: boolean;
-  autopilotWork: boolean;
   reduceMotion: boolean;
 }
 
@@ -702,6 +701,8 @@ export interface GameState {
   retired?: boolean;
   /** Set when this save plays in an online match (see engine/online.ts and api/online.ts). */
   online?: OnlineLink;
+  sleep?: SleepState;
+  gig?: GigState;
   gameOver?: string;
 }
 
@@ -793,4 +794,26 @@ export interface OnlineLink {
   sent: number;
   /** Ids of gifts and referrals already applied, so a retry never pays twice. */
   applied: number[];
+}
+
+export interface SleepState {
+  /** Alarm time, in minutes after midnight. */
+  alarm: number;
+  /** Hours of sleep owed. */
+  debt: number;
+  /** The last night, for the morning summary and Control Centre. */
+  last?: { hours: number; quality: number; bed: number; wake: number; energy: number; kind: SleepKind; passedOut: boolean };
+}
+export type SleepKind = 'ideal' | 'short' | 'exhausted' | 'long' | 'overslept';
+
+export interface GigState {
+  /** The day `taken` and `done` belong to. */
+  day: number;
+  /** Offer ids taken from today's QuickShift board. */
+  taken: string[];
+  done: number;
+  /** A gig whose time and energy are spent but whose task is not finished yet. */
+  active?: { offerId: string; gigId: string; seed: string; day: number; client: string };
+  /** Recent task scores, newest last: the QuickShift star rating. */
+  scores: number[];
 }

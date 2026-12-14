@@ -112,7 +112,7 @@ export function newGame(o: NewGameOptions): GameState {
     businesses: [],
     siteAccounts: {},
     browser: { history: [], bookmarks: [{ url: 'quarry.com', title: 'Quarry Search' }, { url: 'rungs.jobs', title: 'Rungs Jobs' }, { url: 'harborline.bank', title: 'Harborline Bank' }, { url: 'dailyledger.news', title: 'The Daily Ledger' }], downloads: [], savedPasswords: {} },
-    settings: { theme: 'daylight', accent: 'blue', wallpaper: 'glasswave', hideGambling: false, sound: true, volume: 0.5, clock24: true, autopilotWork: false, reduceMotion: false },
+    settings: { theme: 'daylight', accent: 'blue', wallpaper: 'glasswave', hideGambling: false, sound: true, volume: 0.5, clock24: true, reduceMotion: false },
     tutorial: { active: !o.skipTutorial, step: 0 },
     flags: {},
     taxYear: { income: 0, withheld: 0, gains: 0, filedYear: 0, owed: 0, history: [] },

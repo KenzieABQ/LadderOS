@@ -1,8 +1,10 @@
 import { JOB_BY_ID, JOB_TITLES, STAGES, CERTS } from '../config/careers';
-import { ENERGY, TIME, GIGS, gigDiminish, LAYOFF_WEEKLY_BASE, TRANSPORT, DIFFICULTY, HEALTH } from '../config/economy';
+import { ENERGY, TIME, GIGS, GIG_LIMITS, gigDiminish, LAYOFF_WEEKLY_BASE, TRANSPORT, DIFFICULTY, HEALTH } from '../config/economy';
+import { seeded } from './rng';
+import { personName } from './generators/names';
 import { SKILLS } from '../config/skills';
 import { SOFTWARE_TASK_BONUS, TOOL_PROJECT_XP } from '../config/catalog';
-import type { GameState, ActionResult, CareerPath, Contract } from './types';
+import type { GameState, ActionResult, CareerPath, Contract, GigState } from './types';
 import { ok, fail } from './types';
 import { clamp, round2, uid, useRng, notify, log } from './util';
 import { spendTime } from './clock';
@@ -42,17 +44,17 @@ export function canWork(s: GameState): ActionResult {
   if (s.job.shiftsThisWeek >= t.shiftsPerWeek + 1) return fail('You have hit the overtime cap for this week.');
   if (s.energy < shiftEnergy(s)) return fail(`Not enough energy for a shift (needs ${shiftEnergy(s)}).`);
   const minutes = t.partTime ? 300 : TIME.durations.shift;
-  if (s.time.minute + minutes > TIME.dayEnd) return fail('Too late to start a shift today.');
+  if (s.time.minute + minutes > TIME.workEnd) return fail('Too late to start a shift today: it would run past midnight.');
   return ok('ready');
 }
 
-/** Work one shift. `score` 0..1 comes from the mini-task (or autopilot). */
 /** Task-score bonus from installed work software for a career path. */
 export function softwareBonus(s: GameState, path: string) {
   return SOFTWARE_TASK_BONUS.filter((b) => b.path === path && s.computer.installed.includes(b.id)).reduce((t, b) => t + b.bonus, 0);
 }
 
-export function workShift(s: GameState, score: number, manual: boolean): ActionResult {
+/** Work one shift. `score` 0..1 comes from the job's mini-task. */
+export function workShift(s: GameState, score: number): ActionResult {
   const chk = canWork(s);
   if (!chk.ok) return chk;
   const job = s.job!;
@@ -76,28 +78,17 @@ export function workShift(s: GameState, score: number, manual: boolean): ActionR
   addXp(s, 'communication', xp * 0.12);
   if (t.stage >= 4) addXp(s, 'management', xp * 0.15);
   s.stats.shifts++;
-  // stage experience is counted per shift-day worked (approx. calendar days)
-  if (manual) {
-    const m = masteryOf(s, t.path);
-    m.xp += Math.round(score * 10);
-    m.best = Math.max(m.best, Math.round(score * 100));
-    while (m.rank < MASTERY_RANKS.length - 1 && m.xp >= MASTERY_XP[m.rank + 1]) {
-      m.rank++;
-      notify(s, 'Mastery rank up', `${MASTERY_RANKS[m.rank]} in your work task. Harder tasks, +${m.rank * 3}% pay.`, 'level', 'work');
-    }
-    s.mastery[t.path] = m;
+  const m = masteryOf(s, t.path);
+  m.xp += Math.round(score * 10);
+  m.best = Math.max(m.best, Math.round(score * 100));
+  while (m.rank < MASTERY_RANKS.length - 1 && m.xp >= MASTERY_XP[m.rank + 1]) {
+    m.rank++;
+    notify(s, 'Mastery rank up', `${MASTERY_RANKS[m.rank]} in your work task. Harder tasks, +${m.rank * 3}% pay.`, 'level', 'work');
   }
+  s.mastery[t.path] = m;
   s.character.health = clamp(s.character.health - HEALTH.shift * (s.character.strength === 'caregiver' ? 0.7 : 1), 0, 100);
   const c = company(s, job.companyId);
   return ok(`Shift done at ${c.name}. Earned $${pay.toFixed(2)} (paid on payday).`, { pay, score: eff, xp: Math.round(xp) });
-}
-
-/** Default score when the player skips the mini-task. */
-export function autopilotScore(s: GameState): number {
-  if (!s.job) return 0.5;
-  const t = JOB_BY_ID[s.job.titleId];
-  const lv = s.skills[t.main].level;
-  return round2(clamp(0.5 + (lv - t.mainReq) / 120, 0.42, 0.68));
 }
 
 // ---------------------------------------------------------------- weekly payroll & review
@@ -284,23 +275,153 @@ export function gigPay(s: GameState, gigId: string) {
   return round2(pay * DIFFICULTY[s.difficulty].payMult);
 }
 
-export function doGig(s: GameState, gigId: string): ActionResult {
-  const g = GIGS.find((x) => x.id === gigId);
-  if (!g) return fail('Unknown gig.');
-  if (Math.max(currentStage(s), playerStage(s)) < g.minStage) return fail(`Unlocks at stage ${g.minStage}.`);
-  if (s.energy < ENERGY.gig) return fail('Too tired for a gig.');
+// ---- QuickShift board: a fresh set of offers each morning, at most GIG_LIMITS.perDay taken a day.
+export interface GigOffer { id: string; gigId: string; client: string; where: string; detail: string }
+
+const GIG_AREAS = ['Old Quarter', 'Riverside', 'Northgate', 'Mill Lane', 'Harbour Row', 'Elm Park', 'Station Hill', 'Canal Side', 'Brickfields', 'Upper Green'];
+const GIG_DETAILS: Record<string, string[]> = {
+  gig_delivery: ['Lunch rush, five drops, two with tight windows', 'Evening run for three restaurants', 'Grocery and takeaway drops across the district'],
+  gig_moving: ['Studio flat to a second-floor walk-up', 'One van, one trip: pack it tight', 'Student move, lots of awkward furniture'],
+  gig_dogwalk: ['Three dogs, one of them a known runner', 'Group walk through the park', 'Morning round: four dogs, two leads that pull'],
+  gig_survey: ['Opinion survey for a council consultation', 'Footfall survey outside the station', 'Shopper survey on the high street'],
+  gig_flyers: ['Two streets of letterboxes, respect the signs', 'Gym opening leaflets, door to door', 'Takeaway menus for a new kitchen'],
+  gig_tutor: ['Essay feedback for a sixth-former', 'English practice before an exam', 'Proofreading a college application'],
+  gig_pcfix: ['Laptop will not behave, owner is stressed', 'Slow PC, “it was fine yesterday”', 'Family computer with a strange fault'],
+  gig_books: ['Month of receipts in a shoebox', 'Quarter-end tidy-up for a corner shop', 'Catch-up bookkeeping for a café'],
+};
+
+/** Today's gig state, read-only: yesterday's taken offers no longer count. */
+export function gigToday(s: GameState): GigState {
+  const g = s.gig;
+  if (!g) return { day: s.time.day, taken: [], done: 0, scores: [] };
+  if (g.day !== s.time.day) return { ...g, day: s.time.day, taken: [], done: 0 };
+  return g;
+}
+
+function gigMut(s: GameState): GigState {
+  if (!s.gig) s.gig = { day: s.time.day, taken: [], done: 0, scores: [] };
+  if (s.gig.day !== s.time.day) { s.gig.day = s.time.day; s.gig.taken = []; s.gig.done = 0; }
+  return s.gig;
+}
+
+export function gigStage(s: GameState) {
+  return Math.max(currentStage(s), playerStage(s));
+}
+
+/** Today's QuickShift board. Deterministic per save and day. */
+export function gigOffers(s: GameState): GigOffer[] {
+  const stage = gigStage(s);
+  const r = seeded(s.seed, 'gigs', s.time.day);
+  const pool = r.shuffle(GIGS.filter((g) => g.minStage <= stage));
+  const n = stage >= 2 ? GIG_LIMITS.boardSizeLater : GIG_LIMITS.boardSize;
+  return pool.slice(0, n).map((g, i) => ({
+    id: `gig-${s.time.day}-${i}`,
+    gigId: g.id,
+    client: personName(r),
+    where: r.pick(GIG_AREAS),
+    detail: r.pick(GIG_DETAILS[g.id] ?? ['One-off job']),
+  }));
+}
+
+/** QuickShift star rating, 1 to 5, from the last 10 task scores. Null until the first gig. */
+export function gigRating(s: GameState): number | null {
+  const sc = (s.gig?.scores ?? []).slice(-10);
+  if (!sc.length) return null;
+  return round2(1 + 4 * (sc.reduce((a, b) => a + b, 0) / sc.length));
+}
+
+/** Clients pay a little less to low-rated workers and a little more to top-rated ones. */
+export function ratingMult(s: GameState) {
+  const r = gigRating(s);
+  if (r === null) return 1;
+  return r < 3 ? 0.9 : r >= 4.6 ? 1.08 : 1;
+}
+
+/** What a gig pays for a task score (0..1): a call-out fee plus most of the rate for good work, and a tip for great work. */
+export function gigPayout(base: number, score: number) {
+  score = clamp(score, 0, 1);
+  const pay = round2(base * (0.3 + 0.8 * score));
+  const tip = score >= 0.8 ? round2(base * (score - 0.8)) : 0;
+  return { pay, tip, total: round2(pay + tip) };
+}
+
+/** Why a gig offer can't be taken right now, or ok. */
+export function canTakeGig(s: GameState, offerId: string): ActionResult {
+  const offer = gigOffers(s).find((o) => o.id === offerId);
+  if (!offer) return fail('That gig is no longer on the board.');
+  const g = GIGS.find((x) => x.id === offer.gigId)!;
+  const st = gigToday(s);
+  if (st.active) return fail('Finish the gig you are on first.');
+  if (st.taken.includes(offerId)) return fail('You already took this gig today.');
+  if (st.done >= GIG_LIMITS.perDay) return fail(`QuickShift allows ${GIG_LIMITS.perDay} gigs a day. New gigs go up tomorrow morning.`);
+  if (gigStage(s) < g.minStage) return fail(`Unlocks at stage ${g.minStage}.`);
+  if (s.energy < ENERGY.gig) return fail(`Too tired for a gig (needs ${ENERGY.gig} energy).`);
+  if (s.time.minute + TIME.durations.gig > TIME.workEnd) return fail('Too late: QuickShift gigs must finish by midnight.');
+  return ok('ready');
+}
+
+/** Take a gig: the time and energy are spent now, then the task decides the pay. */
+export function startGig(s: GameState, offerId: string): ActionResult {
+  const chk = canTakeGig(s, offerId);
+  if (!chk.ok) return chk;
+  const offer = gigOffers(s).find((o) => o.id === offerId)!;
   const t = spendTime(s, TIME.durations.gig);
   if (!t.ok) return t;
-  const pay = gigPay(s, gigId);
   s.energy -= ENERGY.gig;
+  const st = gigMut(s);
+  st.taken.push(offerId);
+  st.active = { offerId, gigId: offer.gigId, seed: `${s.seed}:${offerId}`, day: s.time.day, client: offer.client };
+  return ok('Gig started.', { offerId, gigId: offer.gigId });
+}
+
+/** Finish the gig in progress with a task score from 0 to 1. Walking away pays nothing. */
+export function finishGig(s: GameState, score: number, abandoned = false): ActionResult {
+  const st = gigMut(s);
+  const a = st.active;
+  if (!a) return fail('No gig in progress.');
+  const g = GIGS.find((x) => x.id === a.gigId)!;
+  score = abandoned ? 0 : clamp(score, 0, 1);
+  const base = round2(gigPay(s, g.id) * ratingMult(s));
+  const { pay, tip, total } = abandoned ? { pay: 0, tip: 0, total: 0 } : gigPayout(base, score);
+  delete st.active;
+  st.done++;
+  st.scores.push(round2(score));
+  if (st.scores.length > 20) st.scores.shift();
   s.stats.gigLog.push(s.time.day);
   if (s.stats.gigLog.length > 40) s.stats.gigLog.shift();
   s.stats.gigs++;
-  deposit(s, pay, `QuickShift gig: ${g.name}`, 'income');
-  s.taxYear.income = round2(s.taxYear.income + pay);
-  s.stats.totalEarned = round2(s.stats.totalEarned + pay);
-  addXp(s, g.skill, g.xp);
-  return ok(`Gig complete: +$${pay.toFixed(2)}.`, { pay });
+  if (total > 0) {
+    deposit(s, total, `QuickShift gig: ${g.name}${tip ? ' (incl. tip)' : ''}`, 'income');
+    s.taxYear.income = round2(s.taxYear.income + total);
+    s.stats.totalEarned = round2(s.stats.totalEarned + total);
+  }
+  addXp(s, g.skill, g.xp * (abandoned ? 0.1 : 0.4 + 0.8 * score));
+  const stars = Math.max(1, Math.min(5, Math.round(1 + 4 * score)));
+  if (abandoned) {
+    notify(s, 'Gig abandoned', `${a.client} reported a no-show on “${g.name}”. No pay, and your QuickShift rating dropped.`, 'bad', 'browser', 'quickshift');
+    return ok(`You walked away from the gig. No pay.`, { pay: 0, tip: 0, total: 0, score, stars: 1 });
+  }
+  if (score < 0.25) notify(s, 'Client complaint', `${a.client} was unhappy with the ${g.name.toLowerCase()} and left a 1-star review.`, 'bad', 'browser', 'quickshift');
+  return ok(`Gig done: +$${total.toFixed(2)}${tip ? ` (incl. $${tip.toFixed(2)} tip)` : ''}.`, { pay, tip, total, score, stars });
+}
+
+export function abandonGig(s: GameState): ActionResult {
+  return finishGig(s, 0, true);
+}
+
+/** Take and finish a gig in one go (balance bot and tests). `id` is an offer id or a gig type on today's board. */
+export function doGig(s: GameState, id: string, score = 0.65): ActionResult {
+  const offers = gigOffers(s);
+  const offer = offers.find((o) => o.id === id) ?? offers.find((o) => o.gigId === id && !gigToday(s).taken.includes(o.id));
+  if (!offer) return fail(GIGS.some((g) => g.id === id) ? 'No gig like that on today’s board.' : 'Unknown gig.');
+  const r = startGig(s, offer.id);
+  if (!r.ok) return r;
+  return finishGig(s, score);
+}
+
+/** Called each morning: a gig left unfinished overnight counts as a no-show. */
+export function closeGigDay(s: GameState) {
+  if (s.gig?.active) abandonGig(s);
 }
 
 // ---------------------------------------------------------------- portfolio projects

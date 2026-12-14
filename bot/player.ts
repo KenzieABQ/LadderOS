@@ -359,5 +359,5 @@ export function firstSession(s: GameState, c: Ctx) {
   handleOffers(s, c);
   const o = s.offers.find((x) => x.status === 'open');
   if (o) acceptOffer(s, o.id);
-  if (s.job && canWork(s).ok) workShift(s, 0.7, true);
+  if (s.job && canWork(s).ok) workShift(s, 0.7);
 }

@@ -8,7 +8,9 @@ export function migrate(g: any): GameState {
   g.rivals = g.rivals ?? [];
   g.website = g.website ? { posts: [], revenue: 0, history: [], ...g.website, products: (g.website.products ?? []).map((p: any, i: number) => ({ id: 'pr' + i, kind: 'guide', quality: 0.5, sold: 0, created: 1, ...p })) } : null;
   g.taxYear = { income: 0, withheld: 0, gains: 0, filedYear: 0, owed: 0, history: [], ...(g.taxYear ?? {}) };
-  g.settings = { theme: 'daylight', accent: 'blue', wallpaper: 'glasswave', hideGambling: false, sound: true, volume: 0.5, clock24: true, autopilotWork: false, reduceMotion: false, ...(g.settings ?? {}) };
+  g.settings = { theme: 'daylight', accent: 'blue', wallpaper: 'glasswave', hideGambling: false, sound: true, volume: 0.5, clock24: true, reduceMotion: false, ...(g.settings ?? {}) };
+  // work autopilot was removed: every shift is played
+  delete g.settings.autopilotWork;
   g.browser = { history: [], bookmarks: [], downloads: [], savedPasswords: {}, ...(g.browser ?? {}) };
   g.contracts = g.contracts ?? [];
   g.businesses = g.businesses ?? [];
