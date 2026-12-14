@@ -221,5 +221,5 @@ bot/             balance bot (casual / regular / optimiser / gambler, 2,000 days
 ### Known bugs
 - Late game balloons: founders reach $5–13M by day 2,000.
 - The link checker's browser died twice mid-crawl (once near page 500 in phase 8, once near page 150 in phase 9);
-  the cause is not found. It now starts a new browser when that happens. The latest full run after phase 9
-  checked 511 pages on 41 sites with no broken links and no crash.
+  the cause is not found. It now starts a new browser when that happens. The latest full run, after phase 12,
+  checked 533 pages on 41 sites with no broken links and no crash.
